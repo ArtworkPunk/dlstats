@@ -38,18 +38,6 @@ npm run preview    # предпросмотр собранной версии
 npm run update-items
 ```
 
-## Деплой на GitHub Pages
-
-Сайт опубликован: **https://artworkpunk.github.io/dlstats/** (репозиторий [ArtworkPunk/dlstats](https://github.com/ArtworkPunk/dlstats)).
-
-`npm run build` собирает всё в **один самодостаточный `dist/index.html`** (JS, CSS, шрифты и favicon встроены внутрь):
-- его можно открыть двойным кликом с диска (`file://`);
-- для GitHub Pages достаточно положить этот файл в корень ветки `main` и включить
-  **Settings → Pages → Deploy from a branch → main / (root)** — без отдельного workflow.
-
-Альтернатива для исходников: запушить проект в `main` и в **Settings → Pages → Source** выбрать
-**GitHub Actions** — workflow `.github/workflows/deploy.yml` прогонит тесты, соберёт `dist/` и опубликует сайт.
-
 ## Ограничения и нюансы
 
 - API без ключа и с мягкими лимитами; при `429` сайт показывает понятную ошибку и предлагает повторить запрос.
