@@ -1,0 +1,174 @@
+import type {
+  ActiveMatch,
+  EnemyStats,
+  Hero,
+  HeroStats,
+  MatchMetadata,
+  MateStats,
+  PlayerBundle,
+  PlayerMatch,
+  PlayerRegion,
+  Rank,
+  RankResponse,
+  SteamProfile,
+} from './types';
+
+export const API_BASE = 'https://api.deadlock-api.com';
+
+export class ApiError extends Error {
+  status: number;
+
+  constructor(message: string, status = 0) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+  }
+}
+
+async function request<T>(path: string, timeoutMs = 30000): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, {
+      headers: { Accept: 'application/json' },
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'TimeoutError') {
+      throw new ApiError('Deadlock API не ответил вовремя. Попробуйте ещё раз.');
+    }
+    throw new ApiError('Не удалось связаться с Deadlock API. Проверьте соединение.');
+  }
+
+  if (!response.ok) {
+    let detail = '';
+    try {
+      const body = await response.json();
+      detail = body?.message || body?.error || body?.detail || '';
+      if (typeof detail !== 'string') detail = '';
+    } catch {
+      // Тело ошибки не JSON — обойдёмся статусом.
+    }
+    if (response.status === 429) {
+      throw new ApiError('Слишком много запросов к Deadlock API. Подождите немного и повторите.', 429);
+    }
+    if (response.status === 404) {
+      throw new ApiError(detail || 'Данные не найдены.', 404);
+    }
+    throw new ApiError(detail || `Deadlock API вернул ошибку ${response.status}.`, response.status);
+  }
+
+  return (await response.json()) as T;
+}
+
+/* ---------- Справочники ---------- */
+
+let heroesPromise: Promise<Hero[]> | null = null;
+let ranksPromise: Promise<Rank[]> | null = null;
+
+export function loadHeroes(): Promise<Hero[]> {
+  heroesPromise ??= request<Hero[]>('/v1/assets/heroes?language=russian').catch((error) => {
+    heroesPromise = null;
+    throw error;
+  });
+  return heroesPromise;
+}
+
+export function loadRanks(): Promise<Rank[]> {
+  ranksPromise ??= request<Rank[]>('/v1/assets/ranks?language=russian').catch((error) => {
+    ranksPromise = null;
+    throw error;
+  });
+  return ranksPromise;
+}
+
+/* ---------- Игроки ---------- */
+
+export function searchSteam(query: string, limit = 8, includeInactive = false): Promise<SteamProfile[]> {
+  const params = new URLSearchParams({
+    search_query: query,
+    limit: String(limit),
+    min_matches_played_last_30d: includeInactive ? '0' : '5',
+  });
+  return request<SteamProfile[]>(`/v1/players/steam-search?${params}`);
+}
+
+export async function getSteamProfiles(accountIds: number[]): Promise<SteamProfile[]> {
+  const unique = [...new Set(accountIds)].filter((id) => Number.isFinite(id) && id > 0);
+  if (!unique.length) return [];
+  const profiles: SteamProfile[] = [];
+  // API принимает до 1000 id за раз; режем с запасом, чтобы не упереться в длину URL.
+  for (let index = 0; index < unique.length; index += 100) {
+    const chunk = unique.slice(index, index + 100);
+    const params = new URLSearchParams({ account_ids: chunk.join(',') });
+    profiles.push(...(await request<SteamProfile[]>(`/v1/players/steam?${params}`)));
+  }
+  return profiles;
+}
+
+export async function getPlayerBundle(accountId: number): Promise<PlayerBundle> {
+  const core = [
+    ['Профиль Steam', getSteamProfiles([accountId]).then((items) => items[0] ?? null)],
+    ['История матчей', request<PlayerMatch[]>(`/v1/players/${accountId}/match-history`)],
+    ['Рейтинг', request<RankResponse>(`/v1/players/${accountId}/rank`)],
+  ] as const;
+
+  const secondary = [
+    ['Регион', request<PlayerRegion>(`/v1/players/${accountId}/region`)],
+    [
+      'Статистика героев',
+      request<HeroStats[]>(
+        `/v1/players/hero-stats?account_ids=${accountId}&game_mode=normal,street_brawl`,
+      ),
+    ],
+    ['Напарники', request<MateStats[]>(`/v1/players/${accountId}/mate-stats`)],
+    ['Противники', request<EnemyStats[]>(`/v1/players/${accountId}/enemy-stats`)],
+    ['Активные матчи', request<ActiveMatch[]>(`/v1/matches/active?account_id=${accountId}`)],
+  ] as const;
+
+  const [coreResults, secondaryResults] = await Promise.all([
+    Promise.allSettled(core.map(([, promise]) => promise)),
+    Promise.allSettled(secondary.map(([, promise]) => promise)),
+  ]);
+
+  const failed: string[] = [];
+  core.forEach(([label], index) => {
+    if (coreResults[index].status === 'rejected') failed.push(label);
+  });
+  secondary.forEach(([label], index) => {
+    if (secondaryResults[index].status === 'rejected') failed.push(label);
+  });
+
+  const coreFailed = coreResults.filter((result) => result.status === 'rejected').length;
+  if (coreFailed === core.length) {
+    const first = coreResults[0] as PromiseRejectedResult;
+    throw first.reason instanceof Error
+      ? first.reason
+      : new ApiError('Не удалось загрузить данные игрока.');
+  }
+
+  const value = <T,>(results: PromiseSettledResult<unknown>[], index: number, fallback: T): T =>
+    results[index].status === 'fulfilled' ? (results[index].value as T) : fallback;
+
+  const activeMatches = value<ActiveMatch[]>(secondaryResults, 4, []);
+  const active =
+    activeMatches.find((match) => match.players.some((player) => player.account_id === accountId)) ?? null;
+
+  return {
+    accountId,
+    profile: value<SteamProfile | null>(coreResults, 0, null),
+    history: value<PlayerMatch[]>(coreResults, 1, []),
+    rank: value<RankResponse | null>(coreResults, 2, null),
+    region: value<PlayerRegion | null>(secondaryResults, 0, null),
+    heroStats: value<HeroStats[]>(secondaryResults, 1, []),
+    mates: value<MateStats[]>(secondaryResults, 2, []),
+    enemies: value<EnemyStats[]>(secondaryResults, 3, []),
+    active,
+    failed,
+  };
+}
+
+/* ---------- Матчи ---------- */
+
+export function getMatchMetadata(matchId: number): Promise<MatchMetadata> {
+  return request<MatchMetadata>(`/v1/matches/${matchId}/metadata`, 45000);
+}

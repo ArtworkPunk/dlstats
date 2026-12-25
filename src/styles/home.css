@@ -1,0 +1,611 @@
+/* ---------- Главная: герой-блок ---------- */
+
+.home-hero {
+  position: relative;
+  /* по горизонтали режем выступы фона, по вертикали не режем — иначе выпадающий поиск обрезается */
+  overflow-x: clip;
+  overflow-y: visible;
+  padding: 64px 0 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.home-hero__glow {
+  position: absolute;
+  top: -280px;
+  right: -140px;
+  width: 820px;
+  height: 820px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(227, 170, 75, 0.16), rgba(227, 170, 75, 0.04) 42%, transparent 68%);
+  pointer-events: none;
+}
+
+.home-hero__grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.04fr) minmax(0, 0.96fr);
+  align-items: center;
+  gap: 48px;
+  padding-bottom: 56px;
+}
+
+.home-hero__copy {
+  position: relative;
+  z-index: 2;
+  animation: fade-up 0.55s ease both;
+}
+
+.home-title {
+  margin: 22px 0 22px;
+  font-size: clamp(2.9rem, 6.4vw, 5.4rem);
+  font-weight: 700;
+  line-height: 0.98;
+  letter-spacing: -0.05em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.home-title span {
+  color: transparent;
+  background: linear-gradient(100deg, var(--brass-bright) 0%, var(--brass) 46%, #b97a35 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+.home-lead {
+  max-width: 520px;
+  margin-bottom: 32px;
+  color: var(--ink-soft);
+  font-size: clamp(15px, 1.5vw, 17px);
+  line-height: 1.65;
+}
+
+.home-lead strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.home-hints {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 18px;
+  color: var(--dim);
+  font-size: 13px;
+}
+
+.home-hints__sep {
+  color: var(--line-strong);
+}
+
+/* Коллаж героев */
+
+.home-hero__art {
+  position: relative;
+  min-height: 520px;
+  animation: fade-up 0.7s 0.1s ease both;
+}
+
+.hero-collage {
+  position: absolute;
+  inset: 0;
+}
+
+.hero-collage__card {
+  position: absolute;
+  overflow: hidden;
+  /* пропорции игровой карточки героя 280×380 — арт не обрезается */
+  aspect-ratio: 280 / 380;
+  border: 1px solid rgba(236, 220, 186, 0.26);
+  border-radius: 14px;
+  background:
+    radial-gradient(70% 50% at 50% 28%, var(--hero-glow, rgba(227, 170, 75, 0.32)), transparent 72%),
+    linear-gradient(168deg, var(--hero-a, #3a2c1c) 0%, var(--hero-b, #14131a) 62%, #0d0c12 100%);
+  box-shadow: 0 32px 70px rgba(0, 0, 0, 0.55);
+  transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1), border-color 0.3s ease;
+}
+
+/* Палитра под каждого героя: арт приходит вырезанным PNG, фон рисуем сами. */
+.hero-collage__card--1 {
+  --hero-a: #2c3f7c;
+  --hero-b: #151a38;
+  --hero-glow: rgba(118, 168, 255, 0.5);
+}
+
+.hero-collage__card--2 {
+  --hero-a: #7a4514;
+  --hero-b: #261510;
+  --hero-glow: rgba(255, 176, 64, 0.5);
+}
+
+.hero-collage__card--3 {
+  --hero-a: #7c2519;
+  --hero-b: #2b0f13;
+  --hero-glow: rgba(255, 110, 62, 0.55);
+}
+
+.hero-collage__card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 5px),
+    radial-gradient(60% 40% at 50% 100%, rgba(0, 0, 0, 0.4), transparent 70%);
+  pointer-events: none;
+}
+
+.hero-collage__card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  pointer-events: none;
+}
+
+.hero-collage__card--1 {
+  top: 44px;
+  left: 0;
+  width: 46%;
+  z-index: 3;
+  transform: rotate(-3deg);
+}
+
+.hero-collage__card--2 {
+  top: 0;
+  right: 0;
+  width: 44%;
+  z-index: 2;
+  transform: rotate(3.5deg);
+}
+
+.hero-collage__card--3 {
+  bottom: 0;
+  left: 27%;
+  width: 44%;
+  z-index: 1;
+  transform: rotate(-1.5deg);
+}
+
+.home-hero__art:hover .hero-collage__card--1 {
+  transform: rotate(-5.5deg) translateY(-5px);
+  border-color: rgba(227, 170, 75, 0.5);
+}
+
+.home-hero__art:hover .hero-collage__card--2 {
+  transform: rotate(6.5deg) translate(4px, -4px);
+  border-color: rgba(227, 170, 75, 0.4);
+}
+
+.home-hero__art:hover .hero-collage__card--3 {
+  transform: rotate(-2.5deg) translateY(4px);
+  border-color: rgba(227, 170, 75, 0.4);
+}
+
+.hero-collage__art {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  /* PNG с прозрачным фоном: вписываем целиком, низ по краю карточки */
+  object-fit: contain;
+  object-position: center bottom;
+  filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.45));
+  transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.home-hero__art:hover .hero-collage__art {
+  transform: scale(1.04);
+}
+
+.hero-collage__shade {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 56%, rgba(8, 8, 12, 0.55) 76%, rgba(8, 8, 12, 0.95) 100%);
+  pointer-events: none;
+}
+
+.hero-collage__card figcaption {
+  position: absolute;
+  z-index: 3;
+  left: 18px;
+  right: 16px;
+  bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.hero-collage__index {
+  position: absolute;
+  top: -194px;
+  left: 0;
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  color: var(--brass-bright);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
+}
+
+.hero-collage__card--2 .hero-collage__index {
+  top: -138px;
+}
+
+.hero-collage__card--3 .hero-collage__index {
+  top: -128px;
+}
+
+.hero-collage__name {
+  font-family: var(--font-display);
+  font-size: clamp(1.05rem, 2vw, 1.45rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  color: var(--ink);
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.7);
+}
+
+.hero-collage__role {
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(242, 234, 217, 0.72);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.hero-collage__card--skeleton {
+  background:
+    linear-gradient(100deg, rgba(255, 255, 255, 0.02) 20%, rgba(227, 170, 75, 0.08) 40%, rgba(255, 255, 255, 0.02) 60%)
+      0 0 / 220% 100%,
+    #17161d;
+  animation: shimmer 2.2s linear infinite;
+}
+
+.hero-collage__stamp {
+  position: absolute;
+  z-index: 5;
+  right: -6px;
+  bottom: 118px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 14px;
+  border: 1px solid rgba(227, 170, 75, 0.42);
+  border-radius: 99px;
+  background: rgba(13, 13, 18, 0.88);
+  color: var(--brass-bright);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(10px);
+  transform: rotate(-2deg);
+}
+
+.hero-collage__ring {
+  position: absolute;
+  border: 1px solid rgba(227, 170, 75, 0.2);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.hero-collage__ring--one {
+  top: -46px;
+  left: -58px;
+  width: 190px;
+  height: 190px;
+}
+
+.hero-collage__ring--two {
+  right: -30px;
+  bottom: -50px;
+  width: 120px;
+  height: 120px;
+  border-color: rgba(88, 184, 201, 0.22);
+}
+
+/* Бегущая строка */
+
+.home-marquee {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 22px;
+  padding: 18px 0 20px;
+  border-top: 1px solid var(--line);
+  color: var(--dim);
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.home-marquee i {
+  font-style: normal;
+  font-size: 8px;
+  color: var(--brass);
+}
+
+.home-marquee span:nth-child(3n + 1) {
+  color: var(--ink-soft);
+}
+
+/* Возможности */
+
+.home-features {
+  padding-top: 86px;
+  padding-bottom: 34px;
+}
+
+.feature-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.feature-card {
+  position: relative;
+  overflow: hidden;
+  min-height: 214px;
+  padding: 24px 24px 26px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background:
+    radial-gradient(420px 200px at 100% 0%, rgba(227, 170, 75, 0.07), transparent 70%),
+    linear-gradient(180deg, rgba(26, 26, 36, 0.86), rgba(15, 15, 21, 0.92));
+  transition: border-color 0.25s ease, transform 0.25s ease, background 0.25s ease;
+}
+
+.feature-card::after {
+  content: '';
+  position: absolute;
+  right: -32px;
+  bottom: -32px;
+  width: 110px;
+  height: 110px;
+  border: 1px solid rgba(227, 170, 75, 0.12);
+  transform: rotate(45deg);
+  transition: transform 0.4s ease, border-color 0.3s ease;
+  pointer-events: none;
+}
+
+.feature-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(227, 170, 75, 0.36);
+}
+
+.feature-card:hover::after {
+  transform: rotate(45deg) scale(1.16);
+  border-color: rgba(227, 170, 75, 0.3);
+}
+
+.feature-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+
+.feature-card__icon {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 1px solid rgba(227, 170, 75, 0.3);
+  border-radius: 11px;
+  background: rgba(227, 170, 75, 0.08);
+  color: var(--brass);
+}
+
+.feature-card__num {
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: var(--dim);
+}
+
+.feature-card h3 {
+  margin-bottom: 10px;
+  font-size: 17px;
+  letter-spacing: -0.025em;
+}
+
+.feature-card p {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.62;
+}
+
+/* CTA */
+
+.home-cta {
+  padding: 56px 0 86px;
+}
+
+.home-cta__inner {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 28px;
+  padding: 40px 42px;
+  border: 1px solid rgba(227, 170, 75, 0.3);
+  border-radius: 20px;
+  background:
+    radial-gradient(640px 300px at 0% 0%, rgba(227, 170, 75, 0.16), transparent 68%),
+    radial-gradient(480px 280px at 100% 100%, rgba(88, 184, 201, 0.1), transparent 70%),
+    linear-gradient(135deg, #1c1920, #121218 62%);
+}
+
+.home-cta__inner::before {
+  content: '◆';
+  position: absolute;
+  right: 34px;
+  top: 12px;
+  font-size: 190px;
+  line-height: 1;
+  color: rgba(227, 170, 75, 0.05);
+  pointer-events: none;
+}
+
+.home-cta__inner .eyebrow {
+  margin-bottom: 14px;
+}
+
+.home-cta__inner .section-title {
+  max-width: 640px;
+}
+
+.home-cta__actions {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+@media (max-width: 1040px) {
+  .home-hero__grid {
+    grid-template-columns: 1fr;
+    gap: 34px;
+    padding-bottom: 42px;
+  }
+
+  .home-hero__copy {
+    max-width: 720px;
+  }
+
+  .home-hero__art {
+    min-height: 0;
+    max-width: 460px;
+    width: 100%;
+    aspect-ratio: 460 / 470;
+  }
+
+  .feature-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .home-hero {
+    padding-top: 34px;
+  }
+
+  .home-title {
+    margin: 16px 0 16px;
+    font-size: clamp(2.35rem, 13vw, 3.4rem);
+  }
+
+  .home-lead {
+    margin-bottom: 24px;
+    font-size: 15px;
+  }
+
+  .home-hints {
+    font-size: 12px;
+    gap: 8px;
+  }
+
+  .home-hero__art {
+    min-height: 0;
+    max-width: none;
+    aspect-ratio: 360 / 330;
+  }
+
+  .hero-collage__card {
+    border-radius: 11px;
+  }
+
+  .hero-collage__card--1 {
+    top: 22px;
+    left: 1%;
+    width: 46%;
+  }
+
+  .hero-collage__card--2 {
+    width: 44%;
+  }
+
+  .hero-collage__card--3 {
+    left: 27%;
+    width: 44%;
+  }
+
+  .hero-collage__card figcaption {
+    left: 11px;
+    right: 10px;
+    bottom: 10px;
+  }
+
+  .hero-collage__index {
+    display: none;
+  }
+
+  .hero-collage__role {
+    display: none;
+  }
+
+  .hero-collage__stamp {
+    right: 4px;
+    bottom: 74px;
+    padding: 7px 11px;
+    font-size: 10.5px;
+  }
+
+  .home-marquee {
+    gap: 13px;
+    font-size: 9.5px;
+    padding: 14px 0 16px;
+  }
+
+  .home-features {
+    padding-top: 52px;
+    padding-bottom: 18px;
+  }
+
+  .feature-grid {
+    grid-template-columns: 1fr;
+    gap: 13px;
+  }
+
+  .feature-card {
+    min-height: 0;
+    padding: 20px 18px 22px;
+  }
+
+  .feature-card__top {
+    margin-bottom: 16px;
+  }
+
+  .home-cta {
+    padding: 34px 0 56px;
+  }
+
+  .home-cta__inner {
+    padding: 26px 20px;
+    border-radius: 16px;
+  }
+
+  .home-cta__actions {
+    width: 100%;
+  }
+
+  .home-cta__actions .btn {
+    flex: 1 1 auto;
+  }
+}

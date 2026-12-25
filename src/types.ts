@@ -1,0 +1,287 @@
+export interface SteamFriend {
+  account_id: number;
+  friend_since: string;
+}
+
+export interface SteamProfile {
+  account_id: number;
+  personaname: string;
+  profileurl: string;
+  avatar: string;
+  avatarmedium: string;
+  avatarfull: string;
+  realname: string | null;
+  countrycode: string | null;
+  last_updated: string;
+  friends?: SteamFriend[];
+  matches_played_last_30d: number;
+  last_team_avg_badge: number | null;
+}
+
+export interface PlayerMatch {
+  account_id: number;
+  match_id: number;
+  hero_id: number;
+  hero_level: number;
+  start_time: number;
+  game_mode: number;
+  match_mode: number;
+  player_team: number;
+  player_kills: number;
+  player_deaths: number;
+  player_assists: number;
+  denies: number;
+  net_worth: number;
+  last_hits: number;
+  abandoned_time_s: number | null;
+  match_duration_s: number;
+  match_result: number;
+  objectives_mask_team0: number;
+  objectives_mask_team1: number;
+  brawl_score_team0: number | null;
+  brawl_score_team1: number | null;
+  brawl_avg_round_time_s: number | null;
+  player_match_outcome: number;
+  ranked_display_badge: number | null;
+  ranked_delta: number | null;
+  ranked_calibration_match: number | null;
+  ranked_used_demotion_protection: boolean | null;
+  low_pri_pool: boolean | null;
+}
+
+export interface LastRankedMatch {
+  match_id: number;
+  start_time: number;
+  player_rank_initial_display_rank: number;
+  player_rank_initial_flat_progress: number;
+  player_rank_final_flat_progress: number;
+  player_rank_desired_progress_change: number;
+  player_rank_initial_calibration_games: number;
+  player_rank_initial_demotion_protection_games: number;
+  player_rank_consumed_demotion_protection: boolean;
+  player_rank_initial_win_streak: number;
+  rank_interval: number | null;
+}
+
+export interface RankResponse {
+  badge: number;
+  rank: number;
+  subrank: number;
+  last_match: LastRankedMatch | null;
+}
+
+export interface HeroStats {
+  account_id: number;
+  hero_id: number;
+  matches_played: number;
+  last_played: number;
+  time_played: number;
+  wins: number;
+  ending_level: number;
+  kills: number;
+  deaths: number;
+  assists: number;
+  total_player_damage: number;
+  total_player_damage_taken: number;
+  total_boss_damage: number;
+  total_creep_damage: number;
+  total_neutral_damage: number;
+  denies_per_match: number;
+  kills_per_min: number;
+  deaths_per_min: number;
+  assists_per_min: number;
+  denies_per_min: number;
+  networth_per_min: number;
+  last_hits_per_min: number;
+  damage_per_min: number;
+  damage_per_soul: number;
+  damage_mitigated_per_min: number;
+  damage_taken_per_min: number;
+  damage_taken_per_soul: number;
+  creeps_per_min: number;
+  obj_damage_per_min: number;
+  obj_damage_per_soul: number;
+  accuracy: number;
+  crit_shot_rate: number;
+  mvp_rank_counts: number[];
+  mvp_rated_matches: number;
+  matches: number[];
+  permanent_buffs: number;
+  permanent_buff_matches: number;
+  permanent_buffs_per_min: number | null;
+  avg_first_permanent_buff_time_s: number | null;
+}
+
+export interface Hero {
+  id: number;
+  class_name: string;
+  name: string;
+  description?: { lore?: string; role?: string; playstyle?: string } | null;
+  hero_type?: string | null;
+  complexity?: number | null;
+  tags?: string[];
+  player_selectable?: boolean;
+  disabled?: boolean;
+  in_development?: boolean;
+  images: Record<string, string | undefined>;
+}
+
+export interface Rank {
+  tier: number;
+  name: string;
+  color: string;
+  images: Record<string, string | undefined>;
+}
+
+export interface MateStats {
+  mate_id: number;
+  wins: number;
+  matches_played: number;
+  matches: number[];
+}
+
+export interface EnemyStats {
+  enemy_id: number;
+  wins: number;
+  matches_played: number;
+  matches: number[];
+}
+
+export interface RegionHistoryEntry {
+  month: number;
+  cluster_id: number;
+  region: string | null;
+  datacenter: string | null;
+  matches: number;
+}
+
+export interface PlayerRegion {
+  account_id: number;
+  region: string | null;
+  region_month: number | null;
+  history: RegionHistoryEntry[];
+}
+
+export interface ActiveTeamPlayer {
+  account_id: number;
+  team: number;
+  hero_id: number;
+}
+
+export interface ActiveMatch {
+  match_id: number | null;
+  start_time: number | null;
+  duration_s: number | null;
+  game_mode_parsed: string | null;
+  match_mode_parsed: string | null;
+  match_score: number | null;
+  net_worth_team_0: number | null;
+  net_worth_team_1: number | null;
+  players: ActiveTeamPlayer[];
+}
+
+export interface ItemMeta {
+  n: string;
+  i: string;
+  t: number;
+  s: string;
+  c: number;
+}
+
+export interface ItemCatalog {
+  [itemId: string]: ItemMeta;
+}
+
+export interface PlayerBundle {
+  accountId: number;
+  profile: SteamProfile | null;
+  history: PlayerMatch[];
+  rank: RankResponse | null;
+  region: PlayerRegion | null;
+  heroStats: HeroStats[];
+  mates: MateStats[];
+  enemies: EnemyStats[];
+  active: ActiveMatch | null;
+  failed: string[];
+}
+
+/* ---------- Разбор матча ---------- */
+
+export interface MatchItemEvent {
+  game_time_s: number;
+  item_id: number;
+  upgrade_id: number;
+  sold_time_s: number;
+  flags: number;
+  imbued_ability_id: number;
+  upgrade_info: number;
+}
+
+export interface MatchStatSnapshot {
+  time_stamp_s: number;
+  net_worth: number;
+  kills: number;
+  deaths: number;
+  assists: number;
+  creep_kills: number;
+  neutral_kills: number;
+  denies: number;
+  creep_damage: number;
+  player_damage: number;
+  neutral_damage: number;
+  boss_damage: number;
+  player_healing: number;
+  self_healing: number;
+  player_damage_taken: number;
+  max_health: number;
+  weapon_power: number;
+  tech_power: number;
+  shots_hit: number;
+  shots_missed: number;
+  damage_absorbed: number;
+  absorption_provided: number;
+  hero_bullets_hit: number;
+  hero_bullets_hit_crit: number;
+  heal_prevented: number;
+}
+
+export interface MatchPlayer {
+  account_id: number;
+  player_slot: number;
+  items: MatchItemEvent[];
+  stats: MatchStatSnapshot[];
+  team: number;
+  kills: number;
+  deaths: number;
+  assists: number;
+  net_worth: number;
+  hero_id: number;
+  last_hits: number;
+  denies: number;
+  ability_points: number;
+  assigned_lane: number;
+  level: number;
+  mvp_rank: number | null;
+  player_match_outcome: number;
+  abandoned_match_time_s?: number | null;
+}
+
+export interface MatchInfo {
+  duration_s: number;
+  winning_team: number;
+  start_time: number;
+  match_id: number;
+  game_mode: number;
+  match_mode: number;
+  average_badge_team0: number;
+  average_badge_team1: number;
+  low_pri_pool: boolean;
+  players: MatchPlayer[];
+}
+
+export interface MatchMetadata {
+  match_info: MatchInfo;
+  hero_build_ids?: Record<string, number>;
+  pregame_hero_ids?: Record<string, number>;
+  banned_hero_ids?: number[];
+}

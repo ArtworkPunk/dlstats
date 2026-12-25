@@ -1,0 +1,539 @@
+import { useEffect, useMemo, useState } from 'react';
+import {
+  AlertTriangle,
+  ArrowLeft,
+  ChevronRight,
+  ExternalLink,
+  RefreshCw,
+} from 'lucide-react';
+import { getMatchMetadata, getSteamProfiles, loadHeroes } from '../api';
+import itemsJson from '../data/items.json';
+import { ErrorState, PageShell } from '../components/Layout';
+import { LineChart } from '../components/LineChart';
+import { HeroAvatar, ResultPill } from '../components/MatchBits';
+import {
+  finalBuild,
+  modeLabel,
+  profileDisplayName,
+  teamAverageNetWorthSeries,
+  teamTotals,
+} from '../lib/account';
+import {
+  fmtCompact,
+  fmtDuration,
+  fmtInt,
+  fmtLongDate,
+  fmtSigned,
+  fmtTime,
+} from '../lib/format';
+import { matchPath, playerPath } from '../lib/router';
+import type {
+  Hero,
+  ItemCatalog,
+  ItemMeta,
+  MatchMetadata,
+  MatchPlayer,
+  SteamProfile,
+} from '../types';
+import { EmptyInline, heroName } from './player/shared';
+
+const ITEMS = itemsJson as ItemCatalog;
+const TEAM_NAMES = ['Янтарная рука', 'Сапфировое пламя'];
+const TEAM_COLORS = ['#e3aa4b', '#58b8c9'];
+const SLOT_LABELS: Record<string, string> = {
+  weapon: 'Оружие',
+  vitality: 'Живучесть',
+  spirit: 'Дух',
+};
+
+interface MatchPageProps {
+  matchId: number;
+  playerId: number | null;
+}
+
+export function MatchPage({ matchId, playerId }: MatchPageProps) {
+  const [meta, setMeta] = useState<MatchMetadata | null>(null);
+  const [heroes, setHeroes] = useState<Hero[]>([]);
+  const [profiles, setProfiles] = useState<Map<number, SteamProfile>>(new Map());
+  const [selectedId, setSelectedId] = useState<number | null>(playerId);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [matchId]);
+
+  useEffect(() => {
+    if (playerId != null) setSelectedId(playerId);
+  }, [playerId, matchId]);
+
+  useEffect(() => {
+    let alive = true;
+    setLoading(true);
+    setError(null);
+    setMeta(null);
+    setProfiles(new Map());
+    Promise.all([getMatchMetadata(matchId), loadHeroes().catch(() => [] as Hero[])])
+      .then(([metadata, heroList]) => {
+        if (!alive) return;
+        if (!metadata?.match_info?.players?.length) {
+          setError('Deadlock API вернул матч без состава игроков.');
+          return;
+        }
+        setMeta(metadata);
+        setHeroes(heroList);
+        setSelectedId((current) => {
+          if (current != null && metadata.match_info.players.some((player) => player.account_id === current)) {
+            return current;
+          }
+          if (playerId != null && metadata.match_info.players.some((player) => player.account_id === playerId)) {
+            return playerId;
+          }
+          return metadata.match_info.players[0].account_id;
+        });
+      })
+      .catch((caught: unknown) => {
+        if (!alive) return;
+        setError(caught instanceof Error ? caught.message : 'Не удалось загрузить разбор матча.');
+      })
+      .finally(() => {
+        if (alive) setLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [matchId, playerId, refreshKey]);
+
+  const playerIds = useMemo(
+    () => (meta ? [...new Set(meta.match_info.players.map((player) => player.account_id))] : []),
+    [meta],
+  );
+
+  useEffect(() => {
+    if (!playerIds.length) return;
+    let alive = true;
+    getSteamProfiles(playerIds)
+      .then((list) => {
+        if (alive) setProfiles(new Map(list.map((profile) => [profile.account_id, profile])));
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [playerIds]);
+
+  const heroMap = useMemo(() => new Map(heroes.map((hero) => [hero.id, hero])), [heroes]);
+  const backHref = playerId ? `#${playerPath(playerId)}` : '#/';
+
+  if (loading && !meta) {
+    return (
+      <PageShell>
+        <MatchSkeleton />
+      </PageShell>
+    );
+  }
+
+  if (error || !meta) {
+    return (
+      <PageShell>
+        <div className="container page-container">
+          <ErrorState
+            title="Разбор матча недоступен"
+            message={error ?? 'Deadlock API не вернул метаданные этого матча.'}
+            action={
+              <div className="state-card__actions">
+                <button type="button" className="btn btn--primary" onClick={() => setRefreshKey((key) => key + 1)}>
+                  <RefreshCw size={16} aria-hidden /> Повторить
+                </button>
+                <a className="btn btn--ghost" href={backHref}>
+                  <ArrowLeft size={16} aria-hidden /> Назад
+                </a>
+              </div>
+            }
+          />
+        </div>
+      </PageShell>
+    );
+  }
+
+  const info = meta.match_info;
+  const players = info.players;
+  const subject = playerId != null ? players.find((player) => player.account_id === playerId) ?? null : null;
+  const selected = players.find((player) => player.account_id === selectedId) ?? subject ?? players[0];
+  const winner = info.winning_team === 0 || info.winning_team === 1 ? info.winning_team : null;
+  const subjectWon = subject && winner != null ? subject.team === winner : null;
+  const totals = [teamTotals(players, 0), teamTotals(players, 1)];
+  const combinedSouls = Math.max(1, totals[0].netWorth + totals[1].netWorth);
+  const share0 = totals[0].netWorth / combinedSouls;
+  const leadTeam = totals[0].netWorth >= totals[1].netWorth ? 0 : 1;
+
+  const title = subjectWon === true ? 'Победа' : subjectWon === false ? 'Поражение' : 'Разбор матча';
+  const titleClass = subjectWon === true ? 'is-positive' : subjectWon === false ? 'is-negative' : '';
+  const subtitle = subject
+    ? `${heroName(heroMap, subject.hero_id)} · ${TEAM_NAMES[subject.team] ?? 'Команда'}`
+    : winner != null
+      ? `Победила ${TEAM_NAMES[winner].toLowerCase()}`
+      : 'Завершённый матч';
+
+  const selectedBuild = finalBuild(selected, ITEMS);
+  const selectedFinal = selected.stats.at(-1);
+  const teamAverage = teamAverageNetWorthSeries(players, selected.team);
+  const averageByTime = new Map(teamAverage.map((point) => [point.t, point.value]));
+  const teamColor = TEAM_COLORS[selected.team] ?? TEAM_COLORS[0];
+
+  const soulPoints = selected.stats.map((stat) => {
+    const avg = averageByTime.get(stat.time_stamp_s);
+    return {
+      label: fmtDuration(stat.time_stamp_s),
+      value: stat.net_worth,
+      tooltip: (
+        <span className="chart-tip">
+          <strong>{fmtInt(stat.net_worth)} душ</strong>
+          <span>
+            {avg != null ? `Среднее по команде: ${fmtInt(avg)}` : 'Нет среднего по команде'}
+          </span>
+          <small>{fmtDuration(stat.time_stamp_s)} от начала матча</small>
+        </span>
+      ),
+    };
+  });
+
+  const detailStats = [
+    { label: 'Урон героям', value: selectedFinal?.player_damage ?? 0 },
+    { label: 'Получено урона', value: selectedFinal?.player_damage_taken ?? 0 },
+    { label: 'Лечение', value: selectedFinal?.player_healing ?? 0 },
+    { label: 'Урон строениям', value: selectedFinal?.boss_damage ?? 0 },
+    { label: 'Урон крипам', value: selectedFinal?.creep_damage ?? 0 },
+    { label: 'Урон нейтралам', value: selectedFinal?.neutral_damage ?? 0 },
+    { label: 'Поглощено урона', value: (selectedFinal?.damage_absorbed ?? 0) + (selectedFinal?.absorption_provided ?? 0) },
+    { label: 'Макс. здоровье', value: selectedFinal?.max_health ?? 0 },
+  ];
+
+  const selectedName = profileDisplayName(profiles.get(selected.account_id), selected.account_id);
+  const selectedIsSubject = subject?.account_id === selected.account_id;
+
+  return (
+    <PageShell>
+      <section className="match-hero">
+        <div className="container">
+          <div className="match-hero__bar">
+            <a className="crumb" href={backHref}>
+              <ArrowLeft size={15} aria-hidden /> {playerId ? 'К досье игрока' : 'На главную'}
+            </a>
+            <button
+              type="button"
+              className="btn btn--ghost btn--sm"
+              onClick={() => setRefreshKey((key) => key + 1)}
+              disabled={loading}
+            >
+              <RefreshCw size={14} className={loading ? 'spin' : ''} aria-hidden /> Обновить
+            </button>
+          </div>
+
+          <div className="match-hero__title">
+            <div>
+              <p className="eyebrow">
+                <span className="eyebrow__line" aria-hidden />
+                Разбор матча · #{matchId}
+              </p>
+              <h1 className={titleClass}>{title}</h1>
+              <p className="match-hero__sub">{subtitle}</p>
+              <p className="match-hero__meta">
+                <span>{fmtLongDate(info.start_time)}</span>
+                <i aria-hidden>◆</i>
+                <span>{fmtTime(info.start_time)}</span>
+                <i aria-hidden>◆</i>
+                <span>{fmtDuration(info.duration_s)}</span>
+                <i aria-hidden>◆</i>
+                <span>{modeLabel(info)}</span>
+              </p>
+            </div>
+
+            <div className="match-score" aria-label="Счёт по убийствам">
+              <div className={`match-score__team match-score__team--0 ${winner === 0 ? 'is-winner' : ''}`}>
+                <small>{TEAM_NAMES[0]}</small>
+                <strong>{totals[0].kills}</strong>
+                <span>убийств</span>
+              </div>
+              <span className="match-score__sep" aria-hidden>
+                :
+              </span>
+              <div className={`match-score__team match-score__team--1 ${winner === 1 ? 'is-winner' : ''}`}>
+                <small>{TEAM_NAMES[1]}</small>
+                <strong>{totals[1].kills}</strong>
+                <span>убийств</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="soul-balance">
+            <div className="soul-balance__labels">
+              <span>
+                <strong>{fmtCompact(totals[0].netWorth)}</strong> душ · Янтарная рука
+              </span>
+              <span>
+                Сапфировое пламя · <strong>{fmtCompact(totals[1].netWorth)}</strong> душ
+              </span>
+            </div>
+            <div className="soul-balance__bar" aria-hidden>
+              <i style={{ width: `${share0 * 100}%` }} />
+              <i style={{ width: `${(1 - share0) * 100}%` }} />
+            </div>
+            <p className="soul-balance__note">
+              {winner == null
+                ? 'Победитель не определён'
+                : `Победа: ${TEAM_NAMES[winner]} · перевес по душам: ${TEAM_NAMES[leadTeam].toLowerCase()} (${fmtSigned(totals[leadTeam].netWorth - totals[1 - leadTeam].netWorth)})`}
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <div className="container page-container match-content">
+        <div className="teams-grid">
+          {[0, 1].map((team) => {
+            const roster = players
+              .filter((player) => player.team === team)
+              .sort((a, b) => b.net_worth - a.net_worth);
+            return (
+              <section className={`team-panel team-panel--${team} ${winner === team ? 'is-winner' : ''}`} key={team}>
+                <header className="team-panel__head">
+                  <div className="team-panel__name">
+                    <span className="team-panel__sigil" aria-hidden>
+                      {team === 0 ? 'A' : 'S'}
+                    </span>
+                    <div>
+                      <h2>{TEAM_NAMES[team]}</h2>
+                      <p>
+                        {winner === team ? 'Победитель матча' : winner == null ? 'Участник матча' : 'Поражение в матче'}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="team-panel__totals">
+                    <span>
+                      <small>Убийства</small>
+                      <strong>{totals[team].kills}</strong>
+                    </span>
+                    <span>
+                      <small>Души</small>
+                      <strong>{fmtCompact(totals[team].netWorth)}</strong>
+                    </span>
+                  </div>
+                </header>
+
+                <div className="team-roster">
+                  {roster.map((player) => (
+                    <RosterRow
+                      key={player.account_id}
+                      player={player}
+                      hero={heroMap.get(player.hero_id)}
+                      name={profileDisplayName(profiles.get(player.account_id), player.account_id)}
+                      isSelected={player.account_id === selected.account_id}
+                      isSubject={player.account_id === playerId}
+                      build={finalBuild(player, ITEMS)}
+                      onSelect={() => setSelectedId(player.account_id)}
+                    />
+                  ))}
+                </div>
+              </section>
+            );
+          })}
+        </div>
+
+        {!profiles.size && (
+          <p className="match-note">
+            <AlertTriangle size={14} aria-hidden /> Имена игроков ещё не загрузились или скрыты — показаны ID аккаунтов.
+          </p>
+        )}
+
+        <section className="panel match-player-panel">
+          <div className="match-player-panel__head">
+            <div className="match-player-panel__id">
+              <HeroAvatar hero={heroMap.get(selected.hero_id)} heroId={selected.hero_id} size="lg" />
+              <div>
+                <p className="panel__eyebrow">
+                  {selectedIsSubject ? 'Выбранный вами игрок' : 'Игрок матча'} · {TEAM_NAMES[selected.team]}
+                </p>
+                <h2>{selectedName}</h2>
+                <p>
+                  {heroName(heroMap, selected.hero_id)} · уровень {selected.level} · {selected.kills} /{' '}
+                  {selected.deaths} / {selected.assists} · {fmtInt(selected.net_worth)} душ
+                </p>
+              </div>
+            </div>
+            <div className="match-player-panel__actions">
+              <ResultPill outcome={selected.team === winner ? 'win' : winner == null ? 'neutral' : 'loss'} large />
+              <a className="btn btn--ghost btn--sm" href={`#${playerPath(selected.account_id)}`}>
+                <ExternalLink size={14} aria-hidden /> Досье игрока
+              </a>
+            </div>
+          </div>
+
+          <div className="match-player-grid">
+            <div className="match-player-col">
+              <h3 className="subhead">
+                Финальная сборка <small>{selectedBuild.length} предметов</small>
+              </h3>
+              {selectedBuild.length ? (
+                <div className="build-grid">
+                  {selectedBuild.map(({ event, meta: item }) => (
+                    <BuildItem key={event.item_id} meta={item} boughtAt={event.game_time_s} />
+                  ))}
+                </div>
+              ) : (
+                <EmptyInline>Сборка недоступна: в метаданных матча нет предметов этого игрока.</EmptyInline>
+              )}
+
+              <h3 className="subhead">
+                Урон и выживаемость <small>за весь матч</small>
+              </h3>
+              <dl className="detail-stats">
+                {detailStats.map((stat) => (
+                  <div key={stat.label}>
+                    <dt>{stat.label}</dt>
+                    <dd>{fmtInt(stat.value)}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+
+            <div className="match-player-col">
+              <div className="match-chart-head">
+                <h3 className="subhead">
+                  Души по минутам <small>наведите на график, чтобы сравнить с командой</small>
+                </h3>
+                {/* shortcut: среднее по команде считается и показывается только в подсказке; вторая линия — когда понадобится на глаз. */}
+                <span className="match-chart-legend">
+                  <i style={{ background: teamColor }} /> {selectedName}
+                </span>
+              </div>
+              <LineChart
+                points={soulPoints}
+                color={teamColor}
+                height={278}
+                formatY={(value) => fmtCompact(value)}
+                ariaLabel={`График душ игрока ${selectedName} по ходу матча`}
+                empty="В метаданных матча нет графиков душ."
+              />
+              <p className="panel__fine">
+                {selected.account_id === playerId
+                  ? 'Ваш график поможет заметить провалы по темпу. В подсказке — средние души вашей команды в тот же момент.'
+                  : 'Нажмите на любого игрока в таблице выше, чтобы посмотреть его сборку и график душ. В подсказке — среднее по его команде.'}
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <div className="match-footer-links">
+          <a className="link-btn" href={`#${matchPath(matchId, playerId)}`}>
+            Ссылка на этот разбор
+          </a>
+          <a
+            className="link-btn"
+            href={`https://api.deadlock-api.com/v1/matches/${matchId}/metadata`}
+            target="_blank"
+            rel="noreferrer"
+          >
+            Сырые метаданные матча <ExternalLink size={13} aria-hidden />
+          </a>
+        </div>
+      </div>
+    </PageShell>
+  );
+}
+
+function RosterRow({
+  player,
+  hero,
+  name,
+  isSelected,
+  isSubject,
+  build,
+  onSelect,
+}: {
+  player: MatchPlayer;
+  hero?: Hero;
+  name: string;
+  isSelected: boolean;
+  isSubject: boolean;
+  build: { event: { item_id: number }; meta: ItemMeta }[];
+  onSelect: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className={`roster-row ${isSelected ? 'is-selected' : ''} ${isSubject ? 'is-subject' : ''}`}
+      onClick={onSelect}
+      aria-pressed={isSelected}
+      title={`Открыть разбор игрока ${name}`}
+    >
+      <HeroAvatar hero={hero} heroId={player.hero_id} />
+      <span className="roster-row__who">
+        <strong>
+          {name}
+          {isSubject && <em>вы</em>}
+        </strong>
+        <small>
+          {hero?.name ?? `Герой #${player.hero_id}`} · ур. {player.level}
+        </small>
+      </span>
+      <span className="roster-row__kda">
+        <strong>
+          {player.kills} / {player.deaths} / {player.assists}
+        </strong>
+        <small>K / D / A</small>
+      </span>
+      <span className="roster-row__souls">
+        <strong>{fmtCompact(player.net_worth)}</strong>
+        <small>души</small>
+      </span>
+      <span className="roster-row__build" aria-hidden>
+        {build.slice(0, 4).map(({ event, meta }) =>
+          meta.i ? (
+            <img key={event.item_id} src={meta.i} alt="" loading="lazy" referrerPolicy="no-referrer" title={meta.n} />
+          ) : (
+            <i key={event.item_id}>{meta.t}</i>
+          ),
+        )}
+        {build.length > 4 && <small>+{build.length - 4}</small>}
+      </span>
+      <ChevronRight className="roster-row__chevron" size={17} aria-hidden />
+    </button>
+  );
+}
+
+function BuildItem({ meta, boughtAt }: { meta: ItemMeta; boughtAt: number }) {
+  return (
+    <div className="build-item" title={`${meta.n} · ${fmtDuration(boughtAt)} · ${fmtInt(meta.c)} душ`}>
+      <span className="build-item__icon">
+        {meta.i ? <img src={meta.i} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <i>{meta.t}</i>}
+      </span>
+      <span className="build-item__text">
+        <strong>{meta.n}</strong>
+        <small>
+          {SLOT_LABELS[meta.s] ?? meta.s ?? 'Предмет'} · {fmtInt(meta.c)} душ
+        </small>
+      </span>
+    </div>
+  );
+}
+
+function MatchSkeleton() {
+  return (
+    <div className="match-skeleton" aria-busy="true" aria-label="Загрузка разбора матча">
+      <div className="container">
+        <div className="skeleton skeleton--line skeleton--w120" />
+        <div className="skeleton skeleton--title skeleton--title-lg" />
+        <div className="skeleton skeleton--line skeleton--w240" />
+        <div className="match-skeleton__teams">
+          <div className="skeleton skeleton--team" />
+          <div className="skeleton skeleton--team" />
+        </div>
+        <div className="skeleton skeleton--panel-lg" />
+        <p className="player-skeleton__caption">
+          <span className="loader-dot" aria-hidden /> Загружаем метаданные матча…
+        </p>
+      </div>
+    </div>
+  );
+}

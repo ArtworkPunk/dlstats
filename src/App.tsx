@@ -1,0 +1,48 @@
+import { useEffect } from 'react';
+import { ErrorState, PageShell, SiteFooter, SiteHeader } from './components/Layout';
+import { useRoute } from './lib/router';
+import { HomePage } from './pages/HomePage';
+import { MatchPage } from './pages/MatchPage';
+import { PlayerPage } from './pages/PlayerPage';
+
+export default function App() {
+  const route = useRoute();
+
+  useEffect(() => {
+    if (route.name === 'home') document.title = 'DLSTATS — статистика Deadlock';
+    else if (route.name === 'player') document.title = `Досье #${route.accountId} — DLSTATS`;
+    else if (route.name === 'match') document.title = `Матч #${route.matchId} — DLSTATS`;
+    else document.title = 'Страница не найдена — DLSTATS';
+  }, [route]);
+
+  const showHeaderSearch = route.name === 'player' || route.name === 'match';
+
+  return (
+    <>
+      <SiteHeader showSearch={showHeaderSearch} />
+      {route.name === 'home' && <HomePage />}
+      {route.name === 'player' && (
+        <PlayerPage key={route.accountId} accountId={route.accountId} initialTab={route.tab} />
+      )}
+      {route.name === 'match' && (
+        <MatchPage key={`${route.matchId}-${route.playerId ?? 'none'}`} matchId={route.matchId} playerId={route.playerId} />
+      )}
+      {route.name === 'notFound' && (
+        <PageShell>
+          <div className="container page-container">
+            <ErrorState
+              title="Страница не найдена"
+              message="Такого раздела нет. Возможно, ссылка устарела или в адресе опечатка."
+              action={
+                <a className="btn btn--primary" href="#/">
+                  На главную
+                </a>
+              }
+            />
+          </div>
+        </PageShell>
+      )}
+      <SiteFooter />
+    </>
+  );
+}
