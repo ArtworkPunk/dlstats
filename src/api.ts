@@ -1,17 +1,21 @@
 import type {
   ActiveMatch,
+  AnalyticsHeroStats,
   EnemyStats,
   Hero,
   HeroStats,
+  LiveUrl,
   MatchMetadata,
   MateStats,
   PlayerBundle,
   PlayerMatch,
   PlayerRegion,
   Rank,
+  RankDistributionEntry,
   RankResponse,
   SteamProfile,
 } from './types';
+import { parseSteamProfileXml } from './lib/account';
 
 export const API_BASE = 'https://api.deadlock-api.com';
 
@@ -90,6 +94,32 @@ export function searchSteam(query: string, limit = 8, includeInactive = false): 
     min_matches_played_last_30d: includeInactive ? '0' : '5',
   });
   return request<SteamProfile[]>(`/v1/players/steam-search?${params}`);
+}
+
+// Steam Community не отдаёт CORS-заголовки, поэтому XML профиля читаем через публичные CORS-прокси.
+const VANITY_PROXIES = [
+  (target: string) => `https://cors.red/${target}`,
+  (target: string) => `https://api.allorigins.win/raw?url=${encodeURIComponent(target)}`,
+];
+
+export async function resolveSteamVanity(vanity: string): Promise<number> {
+  const target = `https://steamcommunity.com/id/${encodeURIComponent(vanity)}/?xml=1`;
+  for (const proxy of VANITY_PROXIES) {
+    try {
+      const response = await fetch(proxy(target), { signal: AbortSignal.timeout(9000) });
+      if (!response.ok) continue;
+      const xml = await response.text();
+      const accountId = parseSteamProfileXml(xml);
+      if (accountId != null) return accountId;
+      if (/could not be found/i.test(xml)) {
+        throw new ApiError('Профиль Steam с таким адресом не найден. Проверьте ссылку или вставьте SteamID.', 404);
+      }
+    } catch (error) {
+      if (error instanceof ApiError) throw error;
+      // Прокси не ответил — пробуем следующий.
+    }
+  }
+  throw new ApiError('Не удалось открыть профиль Steam по этой ссылке. Попробуйте вставить SteamID64 или найти по нику.');
 }
 
 export async function getSteamProfiles(accountIds: number[]): Promise<SteamProfile[]> {
@@ -171,4 +201,23 @@ export async function getPlayerBundle(accountId: number): Promise<PlayerBundle> 
 
 export function getMatchMetadata(matchId: number): Promise<MatchMetadata> {
   return request<MatchMetadata>(`/v1/matches/${matchId}/metadata`, 45000);
+}
+
+export function getActiveMatches(accountId?: number): Promise<ActiveMatch[]> {
+  const query = accountId != null ? `?account_id=${accountId}` : '';
+  return request<ActiveMatch[]>(`/v1/matches/active${query}`, 20000);
+}
+
+export function getLiveUrls(): Promise<LiveUrl[]> {
+  return request<LiveUrl[]>('/v1/matches/live/urls', 15000);
+}
+
+/* ---------- Аналитика ---------- */
+
+export function getHeroMetaStats(): Promise<AnalyticsHeroStats[]> {
+  return request<AnalyticsHeroStats[]>('/v1/analytics/hero-stats?bucket=no_bucket', 45000);
+}
+
+export function getRankDistribution(): Promise<RankDistributionEntry[]> {
+  return request<RankDistributionEntry[]>('/v1/players/rank/distribution', 45000);
 }

@@ -166,18 +166,76 @@ export interface ActiveTeamPlayer {
   account_id: number;
   team: number;
   hero_id: number;
+  team_parsed?: string;
+  abandoned?: number | null;
+}
+
+export interface ActiveTeamStats {
+  team: number;
+  team_parsed?: string;
+  net_worth: number;
+  objectives_mask?: number;
+  brawl_score?: number;
 }
 
 export interface ActiveMatch {
-  match_id: number | null;
+  match_id: number;
   start_time: number | null;
   duration_s: number | null;
+  game_mode: number | null;
   game_mode_parsed: string | null;
+  match_mode: number | null;
   match_mode_parsed: string | null;
   match_score: number | null;
   net_worth_team_0: number | null;
   net_worth_team_1: number | null;
+  objectives_mask_team0?: number | null;
+  objectives_mask_team1?: number | null;
+  region_mode_parsed: string | null;
+  spectators?: number | null;
+  open_spectator_slots?: number | null;
+  lobby_id?: number | null;
+  winning_team?: number | null;
+  team_stats?: ActiveTeamStats[];
   players: ActiveTeamPlayer[];
+}
+
+export interface LiveUrl {
+  match_id: number;
+  broadcast_url: string;
+  lobby_id?: number | null;
+  started_at?: number | null;
+  updated_at?: number | null;
+}
+
+export interface AnalyticsHeroStats {
+  hero_id: number;
+  wins: number;
+  losses: number;
+  matches: number;
+  matches_per_bucket: number;
+  total_kills: number;
+  total_deaths: number;
+  total_assists: number;
+  total_net_worth: number;
+  total_last_hits: number;
+  total_denies: number;
+  total_player_damage: number;
+  total_player_damage_taken: number;
+  total_boss_damage: number;
+  total_creep_damage: number;
+  total_neutral_damage: number;
+  total_max_health: number;
+  total_shots_hit: number;
+  total_shots_missed: number;
+  bucket_matches_since_first_day: number;
+}
+
+export interface RankDistributionEntry {
+  badge: number;
+  rank: number;
+  subrank: number;
+  players: number;
 }
 
 export interface ItemMeta {

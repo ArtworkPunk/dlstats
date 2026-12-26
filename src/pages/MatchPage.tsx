@@ -6,7 +6,7 @@ import {
   ExternalLink,
   RefreshCw,
 } from 'lucide-react';
-import { getMatchMetadata, getSteamProfiles, loadHeroes } from '../api';
+import { getActiveMatches, getLiveUrls, getMatchMetadata, getSteamProfiles, loadHeroes } from '../api';
 import itemsJson from '../data/items.json';
 import { ErrorState, PageShell } from '../components/Layout';
 import { LineChart } from '../components/LineChart';
@@ -15,6 +15,7 @@ import {
   finalBuild,
   modeLabel,
   profileDisplayName,
+  TEAM_NAMES,
   teamAverageNetWorthSeries,
   teamTotals,
 } from '../lib/account';
@@ -28,23 +29,34 @@ import {
 } from '../lib/format';
 import { matchPath, playerPath } from '../lib/router';
 import type {
+  ActiveMatch,
   Hero,
   ItemCatalog,
   ItemMeta,
+  LiveUrl,
   MatchMetadata,
   MatchPlayer,
   SteamProfile,
 } from '../types';
+import { LiveMatchView } from './LiveMatchView';
 import { EmptyInline, heroName } from './player/shared';
 
 const ITEMS = itemsJson as ItemCatalog;
-const TEAM_NAMES = ['Янтарная рука', 'Сапфировое пламя'];
 const TEAM_COLORS = ['#e3aa4b', '#58b8c9'];
+const TEAM_NAME_CLASSES = ['gold', 'blue'];
 const SLOT_LABELS: Record<string, string> = {
   weapon: 'Оружие',
   vitality: 'Живучесть',
   spirit: 'Дух',
 };
+
+function matchErrorMessage(caught: unknown): string {
+  const message = caught instanceof Error ? caught.message : 'Не удалось загрузить разбор матча.';
+  if (/match salts|Failed to fetch match/i.test(message)) {
+    return 'Deadlock API пока не отдал метаданные этого матча. Если игра ещё идёт, откройте её из «Пульса Арены» или обновите позже.';
+  }
+  return message;
+}
 
 interface MatchPageProps {
   matchId: number;
@@ -53,6 +65,10 @@ interface MatchPageProps {
 
 export function MatchPage({ matchId, playerId }: MatchPageProps) {
   const [meta, setMeta] = useState<MatchMetadata | null>(null);
+  const [live, setLive] = useState<ActiveMatch | null>(null);
+  const [liveUrl, setLiveUrl] = useState<LiveUrl | null>(null);
+  const [updatedAt, setUpdatedAt] = useState(0);
+  const [liveStale, setLiveStale] = useState(false);
   const [heroes, setHeroes] = useState<Hero[]>([]);
   const [profiles, setProfiles] = useState<Map<number, SteamProfile>>(new Map());
   const [selectedId, setSelectedId] = useState<number | null>(playerId);
@@ -73,16 +89,19 @@ export function MatchPage({ matchId, playerId }: MatchPageProps) {
     setLoading(true);
     setError(null);
     setMeta(null);
+    setLive(null);
+    setLiveUrl(null);
+    setUpdatedAt(0);
+    setLiveStale(false);
     setProfiles(new Map());
-    Promise.all([getMatchMetadata(matchId), loadHeroes().catch(() => [] as Hero[])])
-      .then(([metadata, heroList]) => {
+    getMatchMetadata(matchId)
+      .then((metadata) => {
         if (!alive) return;
         if (!metadata?.match_info?.players?.length) {
           setError('Deadlock API вернул матч без состава игроков.');
           return;
         }
         setMeta(metadata);
-        setHeroes(heroList);
         setSelectedId((current) => {
           if (current != null && metadata.match_info.players.some((player) => player.account_id === current)) {
             return current;
@@ -92,10 +111,36 @@ export function MatchPage({ matchId, playerId }: MatchPageProps) {
           }
           return metadata.match_info.players[0].account_id;
         });
+        loadHeroes()
+          .then((list) => {
+            if (alive) setHeroes(list);
+          })
+          .catch(() => undefined);
       })
-      .catch((caught: unknown) => {
+      .catch(async (caught: unknown) => {
         if (!alive) return;
-        setError(caught instanceof Error ? caught.message : 'Не удалось загрузить разбор матча.');
+        // Метаданные есть только у завершённых матчей; для идущего ищем его в ленте активных.
+        let matches: ActiveMatch[] = [];
+        let urls: LiveUrl[] = [];
+        try {
+          [matches, urls] = await Promise.all([getActiveMatches(), getLiveUrls().catch(() => [] as LiveUrl[])]);
+        } catch {
+          // Лента активных тоже недоступна — покажем исходную ошибку метаданных.
+        }
+        if (!alive) return;
+        const active = matches.find((match) => match.match_id === matchId) ?? null;
+        if (active) {
+          setLive(active);
+          setLiveUrl(urls.find((item) => item.match_id === matchId) ?? null);
+          setUpdatedAt(Date.now());
+          loadHeroes()
+            .then((list) => {
+              if (alive) setHeroes(list);
+            })
+            .catch(() => undefined);
+          return;
+        }
+        setError(matchErrorMessage(caught));
       })
       .finally(() => {
         if (alive) setLoading(false);
@@ -105,9 +150,58 @@ export function MatchPage({ matchId, playerId }: MatchPageProps) {
     };
   }, [matchId, playerId, refreshKey]);
 
+  const liveMatchId = live?.match_id ?? null;
+
+  useEffect(() => {
+    if (liveMatchId == null) return;
+    let alive = true;
+    let busy = false;
+    const timer = window.setInterval(() => {
+      if (busy) return;
+      busy = true;
+      Promise.all([getActiveMatches(), getLiveUrls().catch(() => [] as LiveUrl[])])
+        .then(async ([matches, urls]) => {
+          if (!alive) return;
+          const found = matches.find((match) => match.match_id === liveMatchId) ?? null;
+          if (found) {
+            setLive(found);
+            setLiveUrl(urls.find((item) => item.match_id === liveMatchId) ?? null);
+            setUpdatedAt(Date.now());
+            setLiveStale(false);
+            return;
+          }
+          // Матч завершился — если API уже собрал метаданные, сами переключаемся на полный разбор.
+          try {
+            const metadata = await getMatchMetadata(liveMatchId);
+            if (!alive) return;
+            if (!metadata?.match_info?.players?.length) return;
+            setMeta(metadata);
+            setLive(null);
+            setLiveUrl(null);
+            setSelectedId((current) => {
+              if (current != null && metadata.match_info.players.some((player) => player.account_id === current)) {
+                return current;
+              }
+              return metadata.match_info.players[0].account_id;
+            });
+          } catch {
+            if (alive) setLiveStale(true);
+          }
+        })
+        .catch(() => undefined)
+        .finally(() => {
+          busy = false;
+        });
+    }, 12000);
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+    };
+  }, [liveMatchId]);
+
   const playerIds = useMemo(
-    () => (meta ? [...new Set(meta.match_info.players.map((player) => player.account_id))] : []),
-    [meta],
+    () => [...new Set((meta?.match_info.players ?? live?.players ?? []).map((player) => player.account_id))],
+    [meta, live],
   );
 
   useEffect(() => {
@@ -126,10 +220,28 @@ export function MatchPage({ matchId, playerId }: MatchPageProps) {
   const heroMap = useMemo(() => new Map(heroes.map((hero) => [hero.id, hero])), [heroes]);
   const backHref = playerId ? `#${playerPath(playerId)}` : '#/';
 
-  if (loading && !meta) {
+  if (loading && !meta && !live) {
     return (
       <PageShell>
         <MatchSkeleton />
+      </PageShell>
+    );
+  }
+
+  if (live && !meta) {
+    return (
+      <PageShell>
+        <LiveMatchView
+          match={live}
+          liveUrl={liveUrl}
+          playerId={playerId}
+          heroes={heroes}
+          profiles={profiles}
+          updatedAt={updatedAt}
+          stale={liveStale}
+          loading={loading}
+          onRefresh={() => setRefreshKey((key) => key + 1)}
+        />
       </PageShell>
     );
   }
@@ -173,7 +285,7 @@ export function MatchPage({ matchId, playerId }: MatchPageProps) {
   const subtitle = subject
     ? `${heroName(heroMap, subject.hero_id)} · ${TEAM_NAMES[subject.team] ?? 'Команда'}`
     : winner != null
-      ? `Победила ${TEAM_NAMES[winner].toLowerCase()}`
+      ? `Победа: ${TEAM_NAMES[winner]}`
       : 'Завершённый матч';
 
   const selectedBuild = finalBuild(selected, ITEMS);
@@ -252,7 +364,7 @@ export function MatchPage({ matchId, playerId }: MatchPageProps) {
 
             <div className="match-score" aria-label="Счёт по убийствам">
               <div className={`match-score__team match-score__team--0 ${winner === 0 ? 'is-winner' : ''}`}>
-                <small>{TEAM_NAMES[0]}</small>
+                <small className={`team-name team-name--${TEAM_NAME_CLASSES[0]}`}>{TEAM_NAMES[0]}</small>
                 <strong>{totals[0].kills}</strong>
                 <span>убийств</span>
               </div>
@@ -260,7 +372,7 @@ export function MatchPage({ matchId, playerId }: MatchPageProps) {
                 :
               </span>
               <div className={`match-score__team match-score__team--1 ${winner === 1 ? 'is-winner' : ''}`}>
-                <small>{TEAM_NAMES[1]}</small>
+                <small className={`team-name team-name--${TEAM_NAME_CLASSES[1]}`}>{TEAM_NAMES[1]}</small>
                 <strong>{totals[1].kills}</strong>
                 <span>убийств</span>
               </div>
@@ -270,10 +382,12 @@ export function MatchPage({ matchId, playerId }: MatchPageProps) {
           <div className="soul-balance">
             <div className="soul-balance__labels">
               <span>
-                <strong>{fmtCompact(totals[0].netWorth)}</strong> душ · Янтарная рука
+                <strong>{fmtCompact(totals[0].netWorth)}</strong> душ ·{' '}
+                <span className={`team-name team-name--${TEAM_NAME_CLASSES[0]}`}>{TEAM_NAMES[0]}</span>
               </span>
               <span>
-                Сапфировое пламя · <strong>{fmtCompact(totals[1].netWorth)}</strong> душ
+                <span className={`team-name team-name--${TEAM_NAME_CLASSES[1]}`}>{TEAM_NAMES[1]}</span> ·{' '}
+                <strong>{fmtCompact(totals[1].netWorth)}</strong> душ
               </span>
             </div>
             <div className="soul-balance__bar" aria-hidden>
@@ -303,7 +417,7 @@ export function MatchPage({ matchId, playerId }: MatchPageProps) {
                       {team === 0 ? 'A' : 'S'}
                     </span>
                     <div>
-                      <h2>{TEAM_NAMES[team]}</h2>
+                      <h2 className={`team-name team-name--${TEAM_NAME_CLASSES[team]}`}>{TEAM_NAMES[team]}</h2>
                       <p>
                         {winner === team ? 'Победитель матча' : winner == null ? 'Участник матча' : 'Поражение в матче'}
                       </p>

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, LoaderCircle, Search, X } from 'lucide-react';
-import { searchSteam } from '../api';
+import { resolveSteamVanity, searchSteam } from '../api';
 import { parseAccountInput } from '../lib/account';
 import { fmtInt, initials } from '../lib/format';
 import { navigate, playerPath } from '../lib/router';
@@ -57,6 +57,30 @@ export function SearchBox({ variant = 'hero', autoFocus = false }: SearchBoxProp
         return;
       }
 
+      if (parsed.kind === 'vanity') {
+        // В подсказках по вводу ссылку /id/... не резолвим, чтобы не дёргать CORS-прокси на каждую букву.
+        if (live) return;
+        const requestId = ++requestRef.current;
+        setLoading(true);
+        setError(null);
+        setResults([]);
+        setOpen(false);
+        try {
+          const accountId = await resolveSteamVanity(parsed.vanity);
+          if (requestId !== requestRef.current) return;
+          setQuery('');
+          lastLiveQuery.current = '';
+          navigate(playerPath(accountId));
+        } catch (caught) {
+          if (requestId === requestRef.current) {
+            setError(caught instanceof Error ? caught.message : 'Не удалось открыть профиль Steam по ссылке.');
+          }
+        } finally {
+          if (requestId === requestRef.current) setLoading(false);
+        }
+        return;
+      }
+
       const requestId = ++requestRef.current;
       setLoading(true);
       setError(null);
@@ -91,10 +115,12 @@ export function SearchBox({ variant = 'hero', autoFocus = false }: SearchBoxProp
     [choose],
   );
 
-  // Подсказки по мере ввода. Для числовых id поиск не нужен — сразу открываем профиль по Enter.
+  // Подсказки по мере ввода. Для id и ссылок /id/... поиск не нужен — Enter открывает профиль.
   useEffect(() => {
     const raw = query.trim();
-    if (raw.length < 2 || parseAccountInput(raw)?.kind === 'id') {
+    const parsed = parseAccountInput(raw);
+    if (raw.length < 2 || (parsed && parsed.kind !== 'name')) {
+      lastLiveQuery.current = '';
       setResults([]);
       setOpen(false);
       setError(null);

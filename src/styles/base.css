@@ -630,6 +630,46 @@ img {
   animation: pulse-soft 1.6s ease-in-out infinite;
 }
 
+/* ---------- Имена команд: Тайный Король и Архиматерь ---------- */
+
+.team-name {
+  display: inline-block;
+  white-space: nowrap;
+  line-height: 1.05;
+  color: #f3c56b;
+  -webkit-text-fill-color: transparent;
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+.team-name.team-name--gold {
+  font-family: 'Ruslan Display', var(--font-display);
+  font-weight: 400;
+  letter-spacing: 0.015em;
+  background-image: linear-gradient(180deg, #fff0c2 0%, #f0bb5c 42%, #b97926 78%, #e9c47a 100%);
+  filter: drop-shadow(0 2px 10px rgba(227, 170, 75, 0.28));
+}
+
+.team-name.team-name--blue {
+  font-family: 'Playfair Display Variable', 'Playfair Display', Georgia, serif;
+  font-style: italic;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  background-image: linear-gradient(180deg, #eaf9ff 0%, #8fd9f0 40%, #3d97b8 76%, #b7ecfa 100%);
+  filter: drop-shadow(0 2px 10px rgba(88, 184, 201, 0.32));
+}
+
+@supports not ((-webkit-background-clip: text) or (background-clip: text)) {
+  .team-name {
+    color: #f3c56b;
+    -webkit-text-fill-color: currentColor;
+  }
+
+  .team-name.team-name--blue {
+    color: #72c5dc;
+  }
+}
+
 .crumb {
   display: inline-flex;
   align-items: center;

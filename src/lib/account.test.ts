@@ -10,8 +10,10 @@ import {
   modeLabel,
   outcomeKind,
   parseAccountInput,
+  parseSteamProfileXml,
   regionLabel,
   summarizeMatches,
+  TEAM_NAMES,
   toPeopleRows,
 } from './account';
 import type { ItemCatalog, MatchItemEvent, PlayerMatch, RegionHistoryEntry } from '../types';
@@ -91,9 +93,18 @@ describe('parseAccountInput', () => {
       parseAccountInput(`https%3A%2F%2Fsteamcommunity.com%2Fprofiles%2F${DEMO_STEAM64}`),
     ).toEqual({ kind: 'id', id: DEMO_ID });
     expect(parseAccountInput('https://steamcommunity.com/id/CoolPlayer/?tab=all')).toEqual({
-      kind: 'name',
-      name: 'CoolPlayer',
+      kind: 'vanity',
+      vanity: 'CoolPlayer',
     });
+  });
+
+  it('extracts account_id from Steam Community profile XML and renames teams', () => {
+    const xml = `<?xml version="1.0"?><profile><steamID64>76561199169871420</steamID64><steamID><![CDATA[svgg]]></steamID></profile>`;
+    expect(parseSteamProfileXml(xml)).toBe(1209605692);
+    expect(parseSteamProfileXml('<response><error><![CDATA[The specified profile could not be found.]]></error></response>')).toBeNull();
+    expect(parseSteamProfileXml('<profile><steamID64>76561197960265728</steamID64></profile>')).toBe(0);
+    expect(parseSteamProfileXml('<profile><steamID64>123</steamID64></profile>')).toBeNull();
+    expect(TEAM_NAMES).toEqual(['Тайный Король', 'Архиматерь']);
   });
 
   it('treats nicknames as names and strips a leading @', () => {

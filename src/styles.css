@@ -2,6 +2,7 @@
 @import './styles/home.css';
 @import './styles/player.css';
 @import './styles/match.css';
+@import './styles/arena.css';
 
 @media (prefers-reduced-motion: reduce) {
   html {

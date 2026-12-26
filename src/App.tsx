@@ -2,7 +2,9 @@ import { useEffect } from 'react';
 import { ErrorState, PageShell, SiteFooter, SiteHeader } from './components/Layout';
 import { useRoute } from './lib/router';
 import { HomePage } from './pages/HomePage';
+import { LiveArenaPage } from './pages/LivePage';
 import { MatchPage } from './pages/MatchPage';
+import { MetaPage } from './pages/MetaPage';
 import { PlayerPage } from './pages/PlayerPage';
 
 export default function App() {
@@ -12,6 +14,8 @@ export default function App() {
     if (route.name === 'home') document.title = 'DLSTATS — статистика Deadlock';
     else if (route.name === 'player') document.title = `Досье #${route.accountId} — DLSTATS`;
     else if (route.name === 'match') document.title = `Матч #${route.matchId} — DLSTATS`;
+    else if (route.name === 'live') document.title = 'Пульс Арены — DLSTATS';
+    else if (route.name === 'meta') document.title = 'Мета Арены — DLSTATS';
     else document.title = 'Страница не найдена — DLSTATS';
   }, [route]);
 
@@ -27,6 +31,8 @@ export default function App() {
       {route.name === 'match' && (
         <MatchPage key={`${route.matchId}-${route.playerId ?? 'none'}`} matchId={route.matchId} playerId={route.playerId} />
       )}
+      {route.name === 'live' && <LiveArenaPage />}
+      {route.name === 'meta' && <MetaPage />}
       {route.name === 'notFound' && (
         <PageShell>
           <div className="container page-container">

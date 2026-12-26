@@ -14,7 +14,13 @@ import type {
 
 /* ---------- Поиск и разбор ввода ---------- */
 
-export type AccountInput = { kind: 'id'; id: number } | { kind: 'name'; name: string } | null;
+export type AccountInput =
+  | { kind: 'id'; id: number }
+  | { kind: 'vanity'; vanity: string }
+  | { kind: 'name'; name: string }
+  | null;
+
+export const TEAM_NAMES = ['Тайный Король', 'Архиматерь'] as const;
 
 const STEAM64_BASE = 76561197960265728n;
 const MAX_ACCOUNT_ID = 4294967295n;
@@ -32,7 +38,7 @@ export function parseAccountInput(raw: string): AccountInput {
   if (profileMatch) return steam64ToAccountId(profileMatch[1]);
 
   const customUrl = value.match(/steamcommunity\.com\/id\/([^/?#\s]+)/i);
-  if (customUrl) return { kind: 'name', name: customUrl[1] };
+  if (customUrl) return { kind: 'vanity', vanity: customUrl[1] };
 
   const steam2 = value.match(/^STEAM_[0-5]:([01]):(\d+)$/i);
   if (steam2) {
@@ -63,6 +69,14 @@ function steam64ToAccountId(value: string): AccountInput {
   const numeric = BigInt(value);
   const id = numeric - STEAM64_BASE;
   return id >= 0n && id <= MAX_ACCOUNT_ID ? { kind: 'id', id: Number(id) } : null;
+}
+
+/** Достаёт SteamID64 из XML-профиля Steam Community и переводит в account_id (SteamID3). */
+export function parseSteamProfileXml(xml: string): number | null {
+  const match = xml.match(/<steamID64>(\d{17})<\/steamID64>/);
+  if (!match) return null;
+  const parsed = steam64ToAccountId(match[1]);
+  return parsed?.kind === 'id' ? parsed.id : null;
 }
 
 /* ---------- Режимы и исходы ---------- */

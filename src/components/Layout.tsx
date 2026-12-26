@@ -36,6 +36,12 @@ export function SiteHeader({ showSearch }: { showSearch: boolean }) {
           <a className="nav-link" href="#/">
             Поиск
           </a>
+          <a className="nav-link" href="#/live">
+            Пульс
+          </a>
+          <a className="nav-link" href="#/meta">
+            Мета
+          </a>
           <a className="nav-link nav-link--external" href="https://api.deadlock-api.com/" target="_blank" rel="noreferrer">
             Deadlock API <ArrowUpRight size={14} aria-hidden />
           </a>

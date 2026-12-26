@@ -4,6 +4,8 @@ export type Route =
   | { name: 'home' }
   | { name: 'player'; accountId: number; tab: string | null }
   | { name: 'match'; matchId: number; playerId: number | null }
+  | { name: 'live' }
+  | { name: 'meta' }
   | { name: 'notFound' };
 
 export function parseHash(hash: string): Route {
@@ -13,6 +15,8 @@ export function parseHash(hash: string): Route {
   const segments = pathPart.split('/').filter(Boolean);
 
   if (segments.length === 0) return { name: 'home' };
+  if (segments[0] === 'live') return { name: 'live' };
+  if (segments[0] === 'meta') return { name: 'meta' };
   if (segments[0] === 'player' && /^\d+$/.test(segments[1] ?? '')) {
     return { name: 'player', accountId: Number(segments[1]), tab: params.get('tab') };
   }

@@ -1,0 +1,912 @@
+/* ---------- Пульс и Мета Арены ---------- */
+
+@keyframes live-ping {
+  0% {
+    box-shadow: 0 0 0 0 rgba(255, 122, 92, 0.55);
+  }
+  70% {
+    box-shadow: 0 0 0 7px rgba(255, 122, 92, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(255, 122, 92, 0);
+  }
+}
+
+.arena-hero {
+  position: relative;
+  overflow: hidden;
+  border-bottom: 1px solid var(--line);
+  background:
+    radial-gradient(760px 380px at 8% -20%, rgba(227, 170, 75, 0.14), transparent 68%),
+    radial-gradient(700px 400px at 96% 0%, rgba(88, 184, 201, 0.12), transparent 68%),
+    linear-gradient(180deg, #13131a, #0d0d12);
+  padding: 22px 0 32px;
+}
+
+.arena-hero__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.arena-hero .crumb {
+  padding: 0;
+  border-top: 0;
+  color: var(--muted);
+  transition: color 0.18s ease;
+}
+
+.arena-hero .crumb:hover {
+  color: var(--brass-bright);
+}
+
+.arena-hero__actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.live-updated {
+  color: var(--dim);
+  font-size: 12px;
+}
+
+.live-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex: none;
+  padding: 4px 10px;
+  border: 1px solid rgba(224, 101, 70, 0.45);
+  border-radius: 99px;
+  background: rgba(224, 101, 70, 0.12);
+  color: #ffb4a1;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.live-badge i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ff7a5c;
+  animation: live-ping 1.8s ease-out infinite;
+}
+
+.live-badge--sm {
+  padding: 3px 8px;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+}
+
+.arena-hero .eyebrow {
+  margin-bottom: 12px;
+}
+
+.arena-hero__title {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 26px;
+}
+
+.arena-hero__title > div {
+  flex: 1 1 460px;
+  min-width: 0;
+}
+
+.arena-hero__title h1 {
+  font-size: clamp(2.1rem, 5vw, 3.6rem);
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  line-height: 1;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.arena-hero__title h1 span {
+  color: var(--brass-bright);
+}
+
+.arena-hero__lead {
+  max-width: 620px;
+  margin-top: 14px;
+  color: var(--muted);
+  font-size: 14.5px;
+  line-height: 1.65;
+}
+
+.arena-kpi {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, auto));
+  gap: 10px;
+  margin: 0;
+  flex: 0 1 auto;
+}
+
+.arena-kpi > div {
+  min-width: 156px;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(11, 11, 16, 0.62);
+  backdrop-filter: blur(8px);
+}
+
+.arena-kpi dt {
+  margin-bottom: 4px;
+  color: var(--dim);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.arena-kpi dd {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.arena-kpi dd.arena-kpi__text {
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+/* ---------- Пульс Арены: лента живых матчей ---------- */
+
+.arena-content,
+.meta-content {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding-top: 26px;
+}
+
+.arena-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+}
+
+.arena-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.arena-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.025);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease;
+}
+
+.arena-filter em {
+  padding: 1px 7px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--ink-soft);
+  font-size: 11px;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+
+.arena-filter:hover {
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+
+.arena-filter.is-active {
+  color: #181208;
+  border-color: transparent;
+  background: linear-gradient(135deg, var(--brass-bright), var(--brass));
+}
+
+.arena-filter.is-active em {
+  background: rgba(24, 18, 8, 0.16);
+  color: #181208;
+}
+
+.arena-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 220px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.arena-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.arena-card {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: linear-gradient(180deg, rgba(26, 26, 36, 0.92), rgba(15, 15, 21, 0.95));
+  box-shadow: 0 16px 44px rgba(0, 0, 0, 0.22);
+  transition:
+    border-color 0.22s ease,
+    transform 0.22s ease;
+}
+
+.arena-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--brass), transparent 45%, var(--blue));
+  opacity: 0.65;
+  pointer-events: none;
+}
+
+.arena-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--line-strong);
+}
+
+.arena-card__top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 14px 16px 8px;
+}
+
+.arena-mode {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--ink-soft);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.arena-mode--ranked {
+  color: var(--brass-bright);
+  border-color: rgba(227, 170, 75, 0.4);
+  background: rgba(227, 170, 75, 0.1);
+}
+
+.arena-mode--street_brawl {
+  color: #b9f0e2;
+  border-color: rgba(88, 184, 160, 0.42);
+  background: rgba(88, 184, 160, 0.1);
+}
+
+.arena-card__meta {
+  margin-left: auto;
+  color: var(--dim);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+
+.arena-card__main {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 4px 16px 14px;
+}
+
+.arena-card__teams {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.arena-card__teams .team-name {
+  font-size: 17px;
+  line-height: 1.25;
+}
+
+.arena-card__id {
+  color: var(--dim);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.arena-card__worth {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.arena-card__worth strong {
+  color: var(--ink-soft);
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.arena-card__worth strong:first-child {
+  color: var(--brass-bright);
+}
+
+.arena-card__worth strong:last-child {
+  color: #8ad5e2;
+}
+
+.arena-tug {
+  display: flex;
+  gap: 2px;
+  height: 7px;
+  border-radius: 99px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.arena-tug i:first-child {
+  background: linear-gradient(90deg, #b67c31, var(--brass-bright));
+}
+
+.arena-tug i:last-child {
+  background: linear-gradient(90deg, #3c97aa, #8ad5e2);
+}
+
+.arena-lineups {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.arena-lineup {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.arena-lineup--1 {
+  justify-content: flex-end;
+}
+
+.arena-lineup .hero-avatar {
+  border: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.arena-card__foot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: auto;
+  padding: 10px 16px 12px;
+  border-top: 1px solid var(--line);
+  color: var(--dim);
+  font-size: 12px;
+}
+
+.arena-pulse {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--ink-soft);
+}
+
+.arena-pulse svg {
+  color: #ff8a5c;
+}
+
+.arena-pulse strong {
+  color: var(--brass-bright);
+  font-variant-numeric: tabular-nums;
+}
+
+.arena-card__stats {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.arena-card__foot .link-btn {
+  margin-left: auto;
+}
+
+.arena-more {
+  display: flex;
+  justify-content: center;
+  padding-top: 4px;
+}
+
+/* ---------- Живой матч ---------- */
+
+.live-hero__actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.live-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.live-title svg {
+  flex: none;
+  color: #ff7a5c;
+  animation: pulse-soft 1.6s ease-in-out infinite;
+}
+
+.live-hero .match-hero__sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 9px;
+}
+
+.live-hero .match-hero__sub .team-name {
+  font-size: 22px;
+  vertical-align: baseline;
+}
+
+.live-pulse {
+  --pulse: 0;
+  position: relative;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 118px;
+  height: 118px;
+  border-radius: 50%;
+  background: conic-gradient(var(--brass) calc(var(--pulse) * 1%), rgba(255, 255, 255, 0.07) 0);
+  box-shadow: 0 0 38px rgba(227, 170, 75, 0.16);
+}
+
+.live-pulse::before {
+  content: '';
+  position: absolute;
+  inset: 8px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: #111118;
+}
+
+.live-pulse strong {
+  position: relative;
+  color: var(--brass-bright);
+  font-family: var(--font-display);
+  font-size: 31px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.live-pulse small {
+  position: relative;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.live-content {
+  padding-top: 26px;
+}
+
+.live-roster {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+}
+
+.live-player {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.02);
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease;
+}
+
+.live-player:hover {
+  border-color: var(--line);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.live-player.is-subject {
+  border-color: rgba(227, 170, 75, 0.45);
+  background: rgba(227, 170, 75, 0.08);
+}
+
+.live-player__who {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.live-player__who strong {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.live-player__who em {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: 99px;
+  background: var(--brass);
+  color: #181208;
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.live-player__who small {
+  color: var(--dim);
+  font-size: 12px;
+}
+
+.live-player > svg {
+  flex: none;
+  color: var(--dim);
+}
+
+.team-panel--0 .live-player .hero-avatar {
+  border: 1px solid rgba(227, 170, 75, 0.35);
+}
+
+.team-panel--1 .live-player .hero-avatar {
+  border: 1px solid rgba(88, 184, 201, 0.35);
+}
+
+.live-cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin-top: 22px;
+  padding: 22px 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background:
+    radial-gradient(520px 220px at 0% 0%, rgba(227, 170, 75, 0.09), transparent 70%),
+    linear-gradient(135deg, rgba(27, 24, 22, 0.9), rgba(15, 15, 21, 0.94));
+}
+
+.live-cta__text {
+  max-width: 560px;
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.live-cta__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* ---------- Мета Арены ---------- */
+
+.meta-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+}
+
+.meta-panel {
+  padding: 24px 26px 26px;
+}
+
+.meta-table-wrap {
+  overflow-x: auto;
+  margin-top: 12px;
+}
+
+.meta-table {
+  width: 100%;
+  min-width: 760px;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.meta-table th {
+  padding: 0 10px 10px;
+  border-bottom: 1px solid var(--line);
+  color: var(--dim);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.meta-table th.num,
+.meta-table td.num {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.meta-table td {
+  padding: 10px;
+  border-bottom: 1px solid rgba(236, 220, 186, 0.06);
+  color: var(--ink-soft);
+  vertical-align: middle;
+}
+
+.meta-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.meta-table tbody tr:hover td {
+  background: rgba(255, 255, 255, 0.022);
+}
+
+.meta-table td.meta-rank {
+  width: 34px;
+  color: var(--dim);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.meta-hero-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 164px;
+}
+
+.meta-hero-cell > span:last-child {
+  display: flex;
+  flex-direction: column;
+}
+
+.meta-hero-cell strong {
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.meta-hero-cell small {
+  color: var(--dim);
+  font-size: 11.5px;
+}
+
+.meta-win {
+  min-width: 116px;
+}
+
+.meta-win strong {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.meta-winbar {
+  display: block;
+  height: 5px;
+  border-radius: 99px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.meta-winbar i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #b67c31, var(--brass-bright));
+}
+
+.rank-dist {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 26px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rank-row {
+  --rank-color: #9c8be6;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(11, 11, 16, 0.42);
+}
+
+.rank-row__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.rank-row__name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.rank-row__name i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--rank-color);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--rank-color) 65%, transparent);
+}
+
+.rank-row__head strong {
+  color: var(--ink-soft);
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.rank-row__bar {
+  height: 7px;
+  margin-bottom: 7px;
+  border-radius: 99px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.rank-row__bar i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--rank-color) 60%, #000), var(--rank-color));
+}
+
+.rank-row small {
+  color: var(--dim);
+  font-size: 11.5px;
+}
+
+@media (max-width: 1040px) {
+  .arena-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 860px) {
+  .rank-dist {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .arena-hero {
+    padding: 16px 0 24px;
+  }
+
+  .arena-hero__title {
+    align-items: flex-start;
+    gap: 18px;
+  }
+
+  .arena-kpi {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  .arena-kpi > div {
+    min-width: 0;
+    padding: 10px 12px;
+  }
+
+  .arena-kpi dd {
+    font-size: 19px;
+  }
+
+  .arena-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .arena-toolbar {
+    align-items: flex-start;
+  }
+
+  .arena-card__teams .team-name {
+    font-size: 16px;
+  }
+
+  .live-pulse {
+    width: 96px;
+    height: 96px;
+  }
+
+  .live-pulse strong {
+    font-size: 25px;
+  }
+
+  .live-hero .match-hero__sub .team-name {
+    font-size: 18px;
+  }
+
+  .live-cta {
+    padding: 18px 16px;
+  }
+
+  .live-cta__actions {
+    width: 100%;
+  }
+
+  .live-cta__actions .btn {
+    flex: 1 1 auto;
+  }
+
+  .meta-panel {
+    padding: 18px 16px 20px;
+  }
+}

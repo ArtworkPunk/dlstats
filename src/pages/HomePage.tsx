@@ -2,13 +2,16 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   ArrowUpRight,
+  BarChart3,
   Globe2,
   History,
+  Radio,
   ScanSearch,
   Sparkles,
   Swords,
   TrendingUp,
   Users,
+  type LucideIcon,
 } from 'lucide-react';
 import { loadHeroes } from '../api';
 import { SearchBox } from '../components/SearchBox';
@@ -18,7 +21,7 @@ import type { Hero } from '../types';
 
 const DEMO_ACCOUNT_ID = 693993005;
 
-const FEATURES = [
+const FEATURES: { icon: LucideIcon; title: string; text: string; href?: string }[] = [
   {
     icon: History,
     title: 'История матчей',
@@ -48,6 +51,18 @@ const FEATURES = [
     icon: ScanSearch,
     title: 'Разбор матча',
     text: 'Все 12 игроков, финальные сборки, урон, график душ по минутам и средний темп команды.',
+  },
+  {
+    icon: Radio,
+    title: 'Пульс Арены',
+    text: 'Живые матчи в реальном времени: накал пары, души, составы и переход к трансляции.',
+    href: '#/live',
+  },
+  {
+    icon: BarChart3,
+    title: 'Мета Арены',
+    text: 'Глобальный винрейт и популярность героев, распределение игроков по рангам.',
+    href: '#/meta',
   },
 ];
 
@@ -102,8 +117,8 @@ export function HomePage() {
               <span>в матчах</span>
             </h1>
             <p className="home-lead">
-              DLSTATS собирает историю матчей, рейтинг, героев, напарников и серверы в одно досье. Без установки,
-              регистрации и лишних кликов.
+              DLSTATS собирает историю матчей, рейтинг, героев, напарников, серверы и живые матчи в одно досье. Без
+              установки, регистрации и лишних кликов.
             </p>
 
             <SearchBox variant="hero" />
@@ -205,8 +220,8 @@ export function HomePage() {
         <div className="feature-grid">
           {FEATURES.map((feature, index) => {
             const Icon = feature.icon;
-            return (
-              <article className="feature-card" key={feature.title}>
+            const content = (
+              <>
                 <div className="feature-card__top">
                   <span className="feature-card__icon">
                     <Icon size={22} strokeWidth={1.7} aria-hidden />
@@ -215,6 +230,15 @@ export function HomePage() {
                 </div>
                 <h3>{feature.title}</h3>
                 <p>{feature.text}</p>
+              </>
+            );
+            return feature.href ? (
+              <a className="feature-card feature-card--link" href={feature.href} key={feature.title}>
+                {content}
+              </a>
+            ) : (
+              <article className="feature-card" key={feature.title}>
+                {content}
               </article>
             );
           })}

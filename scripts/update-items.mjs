@@ -1,4 +1,4 @@
-// Обновляет компактный справочник предметов для разбора матчей.
+// Собирает каталог предметов и способностей для разбора матча.
 // Запуск: npm run update-items
 import { mkdir, writeFile } from 'node:fs/promises';
 
@@ -10,10 +10,10 @@ const get = async (url) => {
 };
 
 const [ru, en] = await Promise.all([
-  get(`${API}/v1/assets/items/by-type/upgrade?language=russian`),
-  get(`${API}/v1/assets/items/by-type/upgrade?language=english`),
+  get(`${API}/v1/assets/items?language=russian`),
+  get(`${API}/v1/assets/items?language=english`),
 ]);
-const enById = new Map(en.map((item) => [item.id, item]));
+const enById = new Map(en.map((item) => [`${item.type}:${item.id}`, item]));
 
 const cleanName = (item, english) => {
   const raw = (item.name || '').trim();
@@ -27,18 +27,21 @@ const cleanName = (item, english) => {
 };
 
 const icon = (item) =>
-  item.shop_image_small_webp ||
-  item.shop_image_small ||
+  item.shop_image_webp ||
+  item.shop_image ||
   item.image_webp ||
   item.image ||
   '';
 
 const catalog = {};
 for (const item of ru) {
-  const english = enById.get(item.id);
+  // Способности в items[] — это прокачки, а не предметы сборки; в каталог берём только апгрейды.
+  if (item.type !== 'upgrade') continue;
+  const english = enById.get(`${item.type}:${item.id}`);
+  const img = icon(item) || (english ? icon(english) : '');
   catalog[item.id] = {
     n: cleanName(item, english),
-    i: icon(item) || (english ? icon(english) : ''),
+    i: img,
     t: item.item_tier ?? 0,
     s: item.item_slot_type ?? '',
     c: item.cost ?? 0,
