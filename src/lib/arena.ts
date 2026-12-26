@@ -1,4 +1,4 @@
-import type { ActiveMatch, AnalyticsHeroStats, LiveUrl, RankDistributionEntry } from '../types';
+import type { ActiveMatch, AnalyticsHeroStats, RankDistributionEntry } from '../types';
 
 /* ---------- Пульс Арены: живые матчи ---------- */
 
@@ -82,16 +82,6 @@ export function matchElapsedSeconds(
 export function brawlScore(match: ActiveMatch, team: number): number | null {
   const score = match.team_stats?.find((item) => item.team === team)?.brawl_score;
   return typeof score === 'number' ? score : null;
-}
-
-export function spectateLink(
-  match: Pick<ActiveMatch, 'lobby_id'>,
-  live?: Pick<LiveUrl, 'lobby_id' | 'broadcast_url'> | null,
-): { url: string; label: string } | null {
-  const lobbyId = live?.lobby_id ?? match.lobby_id;
-  if (lobbyId) return { url: `https://steamcommunity.com/broadcast/watch/${lobbyId}`, label: 'Смотреть в Steam' };
-  if (live?.broadcast_url) return { url: live.broadcast_url, label: 'Открыть трансляцию' };
-  return null;
 }
 
 /* ---------- Мета Арены: глобальная статистика ---------- */

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
-import { ArrowLeft, ChevronRight, ExternalLink, Radio, RefreshCw, Users } from 'lucide-react';
+import { ArrowLeft, ChevronRight, Radio, RefreshCw, Users } from 'lucide-react';
 import { HeroAvatar } from '../components/MatchBits';
 import { profileDisplayName, TEAM_NAMES } from '../lib/account';
 import {
@@ -10,7 +10,6 @@ import {
   livePulse,
   liveRegionLabel,
   matchElapsedSeconds,
-  spectateLink,
 } from '../lib/arena';
 import {
   fmtCompact,
@@ -22,12 +21,11 @@ import {
   fmtTime,
 } from '../lib/format';
 import { playerPath } from '../lib/router';
-import type { ActiveMatch, Hero, LiveUrl, SteamProfile } from '../types';
+import type { ActiveMatch, Hero, SteamProfile } from '../types';
 import { heroName } from './player/shared';
 
 interface LiveMatchViewProps {
   match: ActiveMatch;
-  liveUrl: LiveUrl | null;
   playerId: number | null;
   heroes: Hero[];
   profiles: Map<number, SteamProfile>;
@@ -39,7 +37,6 @@ interface LiveMatchViewProps {
 
 export function LiveMatchView({
   match,
-  liveUrl,
   playerId,
   heroes,
   profiles,
@@ -62,7 +59,6 @@ export function LiveMatchView({
   const pulse = livePulse(match);
   const elapsed = matchElapsedSeconds(match, now);
   const brawl = isStreetBrawl(match);
-  const spectate = spectateLink(match, liveUrl);
   const updated = updatedAt ? fmtRelative(Math.floor(updatedAt / 1000), Date.now()) : 'только что';
   const backHref = playerId ? `#${playerPath(playerId)}` : '#/';
 
@@ -230,17 +226,13 @@ export function LiveMatchView({
               Матч ещё не попал в метаданные
             </p>
             <p className="live-cta__text">
-              Полный разбор со сборками и графиками появится автоматически, как только матч завершится. А пока можно
-              смотреть игру в реальном времени.
+              Полный разбор со сборками и графиками появится автоматически, как только матч завершится. Видеотрансляции
+              в браузере нет: Deadlock API отдаёт только live-данные для демо-парсеров, а смотреть матчи можно в самой
+              игре во вкладке Watch.
             </p>
           </div>
           <div className="live-cta__actions">
-            {spectate && (
-              <a className="btn btn--primary" href={spectate.url} target="_blank" rel="noreferrer">
-                {spectate.label} <ExternalLink size={15} aria-hidden />
-              </a>
-            )}
-            <a className="btn btn--ghost" href="#/live">
+            <a className="btn btn--primary" href="#/live">
               <Radio size={15} aria-hidden /> Все живые матчи
             </a>
           </div>

@@ -6,7 +6,7 @@ import {
   ExternalLink,
   RefreshCw,
 } from 'lucide-react';
-import { getActiveMatches, getLiveUrls, getMatchMetadata, getSteamProfiles, loadHeroes } from '../api';
+import { getActiveMatches, getMatchMetadata, getSteamProfiles, loadHeroes } from '../api';
 import itemsJson from '../data/items.json';
 import { ErrorState, PageShell } from '../components/Layout';
 import { LineChart } from '../components/LineChart';
@@ -33,7 +33,6 @@ import type {
   Hero,
   ItemCatalog,
   ItemMeta,
-  LiveUrl,
   MatchMetadata,
   MatchPlayer,
   SteamProfile,
@@ -66,7 +65,6 @@ interface MatchPageProps {
 export function MatchPage({ matchId, playerId }: MatchPageProps) {
   const [meta, setMeta] = useState<MatchMetadata | null>(null);
   const [live, setLive] = useState<ActiveMatch | null>(null);
-  const [liveUrl, setLiveUrl] = useState<LiveUrl | null>(null);
   const [updatedAt, setUpdatedAt] = useState(0);
   const [liveStale, setLiveStale] = useState(false);
   const [heroes, setHeroes] = useState<Hero[]>([]);
@@ -90,7 +88,6 @@ export function MatchPage({ matchId, playerId }: MatchPageProps) {
     setError(null);
     setMeta(null);
     setLive(null);
-    setLiveUrl(null);
     setUpdatedAt(0);
     setLiveStale(false);
     setProfiles(new Map());
@@ -121,9 +118,8 @@ export function MatchPage({ matchId, playerId }: MatchPageProps) {
         if (!alive) return;
         // Метаданные есть только у завершённых матчей; для идущего ищем его в ленте активных.
         let matches: ActiveMatch[] = [];
-        let urls: LiveUrl[] = [];
         try {
-          [matches, urls] = await Promise.all([getActiveMatches(), getLiveUrls().catch(() => [] as LiveUrl[])]);
+          matches = await getActiveMatches();
         } catch {
           // Лента активных тоже недоступна — покажем исходную ошибку метаданных.
         }
@@ -131,7 +127,6 @@ export function MatchPage({ matchId, playerId }: MatchPageProps) {
         const active = matches.find((match) => match.match_id === matchId) ?? null;
         if (active) {
           setLive(active);
-          setLiveUrl(urls.find((item) => item.match_id === matchId) ?? null);
           setUpdatedAt(Date.now());
           loadHeroes()
             .then((list) => {
@@ -159,13 +154,12 @@ export function MatchPage({ matchId, playerId }: MatchPageProps) {
     const timer = window.setInterval(() => {
       if (busy) return;
       busy = true;
-      Promise.all([getActiveMatches(), getLiveUrls().catch(() => [] as LiveUrl[])])
-        .then(async ([matches, urls]) => {
+      getActiveMatches()
+        .then(async (matches) => {
           if (!alive) return;
           const found = matches.find((match) => match.match_id === liveMatchId) ?? null;
           if (found) {
             setLive(found);
-            setLiveUrl(urls.find((item) => item.match_id === liveMatchId) ?? null);
             setUpdatedAt(Date.now());
             setLiveStale(false);
             return;
@@ -177,7 +171,6 @@ export function MatchPage({ matchId, playerId }: MatchPageProps) {
             if (!metadata?.match_info?.players?.length) return;
             setMeta(metadata);
             setLive(null);
-            setLiveUrl(null);
             setSelectedId((current) => {
               if (current != null && metadata.match_info.players.some((player) => player.account_id === current)) {
                 return current;
@@ -233,7 +226,6 @@ export function MatchPage({ matchId, playerId }: MatchPageProps) {
       <PageShell>
         <LiveMatchView
           match={live}
-          liveUrl={liveUrl}
           playerId={playerId}
           heroes={heroes}
           profiles={profiles}

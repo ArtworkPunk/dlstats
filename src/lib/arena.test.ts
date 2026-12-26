@@ -10,7 +10,6 @@ import {
   liveRegionLabel,
   matchElapsedSeconds,
   pulseScore,
-  spectateLink,
 } from './arena';
 import type { ActiveMatch, AnalyticsHeroStats, RankDistributionEntry } from '../types';
 
@@ -97,23 +96,10 @@ describe('Пульс Арены', () => {
     expect(matchElapsedSeconds(active({ duration_s: 1_800 }), 1_700_000_300)).toBe(1_800);
   });
 
-  it('labels regions and builds spectate links', () => {
+  it('labels regions', () => {
     expect(liveRegionLabel('europe')).toBe('Европа');
     expect(liveRegionLabel('asia')).toBe('Азия');
     expect(liveRegionLabel(null)).toBe('Регион не определён');
-    expect(spectateLink({ lobby_id: 42 })).toEqual({
-      url: 'https://steamcommunity.com/broadcast/watch/42',
-      label: 'Смотреть в Steam',
-    });
-    expect(spectateLink({ lobby_id: null }, { lobby_id: 7, broadcast_url: 'http://x' })).toEqual({
-      url: 'https://steamcommunity.com/broadcast/watch/7',
-      label: 'Смотреть в Steam',
-    });
-    expect(spectateLink({ lobby_id: null }, { broadcast_url: 'http://x' })).toEqual({
-      url: 'http://x',
-      label: 'Открыть трансляцию',
-    });
-    expect(spectateLink({ lobby_id: null })).toBeNull();
   });
 });
 

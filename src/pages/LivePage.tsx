@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ChevronRight, ExternalLink, Flame, RefreshCw, Users } from 'lucide-react';
+import { ChevronRight, Flame, RefreshCw, Users } from 'lucide-react';
 import { getActiveMatches, getLiveUrls, loadHeroes } from '../api';
 import { ErrorState, PageShell } from '../components/Layout';
 import { HeroAvatar } from '../components/MatchBits';
@@ -14,7 +14,6 @@ import {
   livePulse,
   liveRegionLabel,
   matchElapsedSeconds,
-  spectateLink,
   type LiveFilter,
 } from '../lib/arena';
 import { fmtCompact, fmtDuration, fmtInt, fmtMatches } from '../lib/format';
@@ -100,7 +99,7 @@ export function LiveArenaPage() {
   }, [matches, filter, urlByMatch]);
 
   const totalSpectators = matches.reduce((sum, match) => sum + (match.spectators ?? 0), 0);
-  const liveStreams = matches.filter((match) => urlByMatch.has(match.match_id)).length;
+  const liveUrlsCount = matches.filter((match) => urlByMatch.has(match.match_id)).length;
   const averagePulse = matches.length
     ? Math.round(matches.reduce((sum, match) => sum + livePulse(match), 0) / matches.length)
     : 0;
@@ -144,7 +143,8 @@ export function LiveArenaPage() {
               </h1>
               <p className="arena-hero__lead">
                 {fmtMatches(matches.length)} прямо сейчас. Накал — наша метрика: 100, когда команды идут душа в душу, и
-                падает, когда одна сторона уходит в отрыв. Обновляется автоматически.
+                падает, когда одна сторона уходит в отрыв. Это данные вкладки Watch из игры: видеотрансляции в браузере
+                Deadlock API не отдаёт, поэтому «Смотреть» здесь — только переход к матчу. Обновляется автоматически.
               </p>
             </div>
             <dl className="arena-kpi">
@@ -153,8 +153,8 @@ export function LiveArenaPage() {
                 <dd>{fmtInt(matches.length)}</dd>
               </div>
               <div>
-                <dt>Прямых эфиров</dt>
-                <dd>{fmtInt(liveStreams)}</dd>
+                <dt>Live-URL для парсеров</dt>
+                <dd>{fmtInt(liveUrlsCount)}</dd>
               </div>
               <div>
                 <dt>Зрителей сейчас</dt>
@@ -277,7 +277,6 @@ function ArenaCard({
   const elapsed = matchElapsedSeconds(match, now);
   const kind = liveMatchKind(match);
   const brawl = isStreetBrawl(match);
-  const spectate = spectateLink(match, live);
   const href = `#${matchPath(match.match_id)}`;
 
   return (
@@ -289,7 +288,7 @@ function ArenaCard({
         </span>
         {live && (
           <span className="live-badge live-badge--sm">
-            <i aria-hidden /> эфир
+            <i aria-hidden /> live-URL
           </span>
         )}
       </div>
@@ -331,15 +330,9 @@ function ArenaCard({
           <Users size={13} aria-hidden /> {fmtInt(match.spectators ?? 0)}
           {brawl && ' · бравл'}
         </span>
-        {spectate ? (
-          <a className="link-btn" href={spectate.url} target="_blank" rel="noreferrer">
-            Смотреть <ExternalLink size={13} aria-hidden />
-          </a>
-        ) : (
-          <a className="link-btn" href={href}>
-            Открыть <ChevronRight size={14} aria-hidden />
-          </a>
-        )}
+        <a className="link-btn" href={href}>
+          Открыть <ChevronRight size={14} aria-hidden />
+        </a>
       </div>
     </article>
   );
