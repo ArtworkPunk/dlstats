@@ -5,6 +5,7 @@ import type {
   Hero,
   HeroStats,
   LiveUrl,
+  MapMeta,
   MatchMetadata,
   MateStats,
   PlayerBundle,
@@ -84,6 +85,16 @@ export function loadRanks(): Promise<Rank[]> {
     throw error;
   });
   return ranksPromise;
+}
+
+let mapMetaPromise: Promise<MapMeta> | null = null;
+
+export function getMapMeta(): Promise<MapMeta> {
+  mapMetaPromise ??= request<MapMeta>('/v1/assets/map', 30000).catch((error) => {
+    mapMetaPromise = null;
+    throw error;
+  });
+  return mapMetaPromise;
 }
 
 /* ---------- Игроки ---------- */

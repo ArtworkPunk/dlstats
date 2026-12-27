@@ -303,9 +303,52 @@ export interface MatchStatSnapshot {
   heal_prevented: number;
 }
 
+export interface MatchDeathPos {
+  x: number;
+  y: number;
+  z?: number;
+}
+
+export interface MatchDeathDetail {
+  game_time_s: number;
+  time_to_kill_s?: number;
+  killer_player_slot?: number | null;
+  death_pos?: MatchDeathPos | null;
+  killer_pos?: MatchDeathPos | null;
+  death_duration_s?: number;
+}
+
+export interface MatchPath {
+  player_slot: number;
+  x_min: number;
+  y_min: number;
+  x_max: number;
+  y_max: number;
+  x_pos: number[];
+  y_pos: number[];
+  health: number[];
+  combat_type?: number[];
+  move_type?: number[];
+}
+
+export interface MatchPaths {
+  version?: number;
+  interval_s: number;
+  x_resolution: number;
+  y_resolution: number;
+  paths: MatchPath[];
+}
+
+export interface MapMeta {
+  radius: number;
+  images: Record<string, string | undefined>;
+  objective_positions: Record<string, { left_relative: number; top_relative: number }>;
+}
+
 export interface MatchPlayer {
   account_id: number;
   player_slot: number;
+  death_details?: MatchDeathDetail[] | null;
   items: MatchItemEvent[];
   stats: MatchStatSnapshot[];
   team: number;
@@ -334,6 +377,7 @@ export interface MatchInfo {
   average_badge_team0: number;
   average_badge_team1: number;
   low_pri_pool: boolean;
+  match_paths?: MatchPaths | null;
   players: MatchPlayer[];
 }
 

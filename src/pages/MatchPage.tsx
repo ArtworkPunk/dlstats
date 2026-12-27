@@ -11,6 +11,7 @@ import itemsJson from '../data/items.json';
 import { ErrorState, PageShell } from '../components/Layout';
 import { LineChart } from '../components/LineChart';
 import { HeroAvatar, ResultPill } from '../components/MatchBits';
+import { Replay2D } from '../components/Replay2D';
 import {
   finalBuild,
   modeLabel,
@@ -396,6 +397,8 @@ export function MatchPage({ matchId, playerId }: MatchPageProps) {
       </section>
 
       <div className="container page-container match-content">
+        <Replay2D info={info} heroMap={heroMap} profiles={profiles} subjectId={playerId} />
+
         <div className="teams-grid">
           {[0, 1].map((team) => {
             const roster = players
