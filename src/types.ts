@@ -367,6 +367,42 @@ export interface MatchPlayer {
   abandoned_match_time_s?: number | null;
 }
 
+export interface MatchObjective {
+  team: number;
+  team_objective_id: number;
+  destroyed_time_s: number;
+  first_damage_time_s?: number | null;
+}
+
+export interface MatchMidBoss {
+  team_claimed?: number | null;
+  destroyed_time_s?: number | null;
+}
+
+export interface MatchDamageToPlayer {
+  target_player_slot: number;
+  damage: number[];
+}
+
+export interface MatchDamageSource {
+  damage_to_players: MatchDamageToPlayer[];
+  source_details_index: number;
+}
+
+export interface MatchDamageDealer {
+  dealer_player_slot: number;
+  damage_sources: MatchDamageSource[];
+}
+
+export interface MatchDamageMatrix {
+  sample_time_s: number[];
+  damage_dealers: MatchDamageDealer[];
+  source_details: {
+    stat_type: number[];
+    source_name: string[];
+  };
+}
+
 export interface MatchInfo {
   duration_s: number;
   winning_team: number;
@@ -378,6 +414,9 @@ export interface MatchInfo {
   average_badge_team1: number;
   low_pri_pool: boolean;
   match_paths?: MatchPaths | null;
+  objectives?: MatchObjective[] | null;
+  mid_boss?: MatchMidBoss[] | null;
+  damage_matrix?: MatchDamageMatrix | null;
   players: MatchPlayer[];
 }
 

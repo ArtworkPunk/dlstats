@@ -2,20 +2,58 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pause, Play } from 'lucide-react';
 import { getMapMeta } from '../api';
 import { profileDisplayName, TEAM_NAMES } from '../lib/account';
-import { fmtCompact, fmtDuration } from '../lib/format';
+import { fmtCompact, fmtDuration, fmtInt } from '../lib/format';
 import {
   buildReplayMarks,
   buildReplayTracks,
+  collectObjectiveEvents,
+  collectReplayFights,
   collectReplayKills,
   sampleReplayTrack,
   statSnapshotAt,
+  type ReplayFightEvent,
+  type ReplayKill,
+  type ReplayObjectiveEvent,
   type ReplayTrack,
 } from '../lib/replay';
-import type { Hero, MapMeta, MatchInfo, SteamProfile } from '../types';
+import type { Hero, MapMeta, MatchInfo, MatchPlayer, SteamProfile } from '../types';
 import { heroImage } from './MatchBits';
 
 const CANVAS_SIZE = 1024;
 const TEAM_COLORS = ['#e3aa4b', '#58b8c9'];
+
+type EventFilter = 'all' | 'kills' | 'fights' | 'objectives';
+
+type TimelineEvent =
+  | { kind: 'kill'; time: number; key: string; kill: ReplayKill }
+  | { kind: 'fight'; time: number; key: string; fight: ReplayFightEvent }
+  | { kind: 'objective'; time: number; key: string; objective: ReplayObjectiveEvent };
+
+const LANE_NAMES: Record<number, string> = {
+  1: 'жёлтая',
+  2: 'центральная',
+  3: 'синяя',
+  4: 'фиолетовая',
+};
+
+function objectiveLabel(event: ReplayObjectiveEvent): string {
+  switch (event.kind) {
+    case 'tier1':
+      return `Башня 1 ур. (${LANE_NAMES[event.lane ?? 0] ?? event.lane} линия)`;
+    case 'tier2':
+      return `Башня 2 ур. (${LANE_NAMES[event.lane ?? 0] ?? event.lane} линия)`;
+    case 'titan':
+      return 'Титан';
+    case 'core':
+      return 'Ядро';
+    case 'shrine':
+      return 'Святилище';
+    case 'baseGuardian':
+      return `Базовый страж (${LANE_NAMES[event.lane ?? 0] ?? event.lane} линия)`;
+    case 'midBoss':
+      return 'Серединный босс';
+  }
+}
 
 interface Replay2DProps {
   info: MatchInfo;
@@ -39,6 +77,15 @@ function drawDiamond(ctx: CanvasRenderingContext2D, x: number, y: number, size: 
   ctx.closePath();
 }
 
+function HeroMini({ hero, team }: { hero?: Hero; team: number }) {
+  const src = heroImage(hero, 'icon');
+  return (
+    <span className={`replay-mini replay-mini--${team}`}>
+      {src ? <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <i>{(hero?.name ?? '?').slice(0, 1)}</i>}
+    </span>
+  );
+}
+
 export function Replay2D({ info, heroMap, profiles, subjectId }: Replay2DProps) {
   const duration = Math.max(1, Math.floor(info.duration_s || 0));
   const [mapMeta, setMapMeta] = useState<MapMeta | null>(null);
@@ -48,6 +95,7 @@ export function Replay2D({ info, heroMap, profiles, subjectId }: Replay2DProps) 
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(1);
   const [timeUi, setTimeUi] = useState(0);
+  const [eventFilter, setEventFilter] = useState<EventFilter>('all');
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const bgRef = useRef<HTMLImageElement | null>(null);
@@ -110,11 +158,44 @@ export function Replay2D({ info, heroMap, profiles, subjectId }: Replay2DProps) 
     [info, mapMeta],
   );
   const kills = useMemo(() => collectReplayKills(info.players), [info.players]);
+  const fights = useMemo(() => collectReplayFights(info, kills), [info, kills]);
+  const objectives = useMemo(() => collectObjectiveEvents(info), [info]);
   const marks = useMemo(
-    () => (mapMeta ? buildReplayMarks(mapMeta.objective_positions) : []),
-    [mapMeta],
+    () => (mapMeta ? buildReplayMarks(mapMeta.objective_positions, info.objectives) : []),
+    [mapMeta, info.objectives],
   );
   const hasPaths = Boolean(info.match_paths?.paths?.length);
+
+  const timeline = useMemo<TimelineEvent[]>(() => {
+    const items: TimelineEvent[] = [
+      ...kills.map((kill, index): TimelineEvent => ({
+        kind: 'kill',
+        time: kill.time,
+        key: `kill-${kill.time}-${kill.victimSlot}-${index}`,
+        kill,
+      })),
+      ...fights.map((fight, index): TimelineEvent => ({
+        kind: 'fight',
+        time: fight.startS,
+        key: `fight-${fight.startS}-${fight.slotA}-${fight.slotB}-${index}`,
+        fight,
+      })),
+      ...objectives.map((objective, index): TimelineEvent => ({
+        kind: 'objective',
+        time: objective.time,
+        key: `objective-${objective.time}-${objective.kind}-${objective.team}-${index}`,
+        objective,
+      })),
+    ];
+    return items.sort((a, b) => a.time - b.time);
+  }, [kills, fights, objectives]);
+
+  const visibleTimeline = useMemo(() => {
+    if (eventFilter === 'kills') return timeline.filter((item) => item.kind === 'kill');
+    if (eventFilter === 'fights') return timeline.filter((item) => item.kind === 'fight');
+    if (eventFilter === 'objectives') return timeline.filter((item) => item.kind === 'objective');
+    return timeline;
+  }, [timeline, eventFilter]);
 
   useEffect(() => {
     timeRef.current = 0;
@@ -164,17 +245,31 @@ export function Replay2D({ info, heroMap, profiles, subjectId }: Replay2DProps) 
       const y = mark.top * size;
       const color = TEAM_COLORS[mark.team] ?? TEAM_COLORS[0];
       const radius = mark.type === 'objective' ? 9 : 15;
+      const destroyed = mark.destroyedAt != null && time >= mark.destroyedAt;
+      ctx.save();
+      ctx.globalAlpha = destroyed ? 0.35 : 1;
       drawDiamond(ctx, x, y, radius);
       ctx.fillStyle = `${color}66`;
       ctx.fill();
       ctx.strokeStyle = color;
       ctx.lineWidth = mark.type === 'objective' ? 2 : 3;
       ctx.stroke();
-      if (mark.type !== 'objective') {
+      if (mark.type !== 'objective' && !destroyed) {
         ctx.beginPath();
         ctx.arc(x, y, radius * 1.9, 0, Math.PI * 2);
         ctx.strokeStyle = `${color}55`;
         ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+      ctx.restore();
+      if (destroyed) {
+        ctx.strokeStyle = 'rgba(224, 101, 70, 0.95)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(x - radius * 0.55, y - radius * 0.55);
+        ctx.lineTo(x + radius * 0.55, y + radius * 0.55);
+        ctx.moveTo(x + radius * 0.55, y - radius * 0.55);
+        ctx.lineTo(x - radius * 0.55, y + radius * 0.55);
         ctx.stroke();
       }
     }
@@ -319,6 +414,8 @@ export function Replay2D({ info, heroMap, profiles, subjectId }: Replay2DProps) 
     [info.players],
   );
 
+  const heroNameOf = (player: MatchPlayer) => heroMap.get(player.hero_id)?.name ?? `Герой #${player.hero_id}`;
+
   if (!hasPaths) {
     return (
       <section className="panel replay-panel">
@@ -339,6 +436,27 @@ export function Replay2D({ info, heroMap, profiles, subjectId }: Replay2DProps) 
     );
   }
 
+  const filterTabs: { id: EventFilter; label: string; count: number }[] = [
+    { id: 'all', label: 'Все', count: timeline.length },
+    { id: 'kills', label: 'Убийства', count: kills.length },
+    { id: 'fights', label: 'Драки', count: fights.length },
+    { id: 'objectives', label: 'Объективы', count: objectives.length },
+  ];
+
+  const renderActor = (slot: number) => {
+    const player = slotToPlayer.get(slot);
+    if (!player) return null;
+    return (
+      <span className="replay-actor">
+        <HeroMini hero={heroMap.get(player.hero_id)} team={player.team} />
+        <span className="replay-actor__text">
+          <strong>{heroNameOf(player)}</strong>
+          <small>{nameOf(player.account_id)}</small>
+        </span>
+      </span>
+    );
+  };
+
   return (
     <section className="panel replay-panel">
       <header className="replay-head">
@@ -347,7 +465,8 @@ export function Replay2D({ info, heroMap, profiles, subjectId }: Replay2DProps) 
           <h2 className="replay-panel__title">2D-реплей по мини-карте</h2>
         </div>
         <p className="replay-head__hint">
-          Точки — позиции героев раз в секунду. Крестики — недавние смерти. Алмазы — башни и базы.
+          Точки — позиции героев раз в секунду. Крестики — недавние смерти. Алмазы — башни и базы; перечёркнутые уже
+          разрушены к этому моменту.
         </p>
       </header>
 
@@ -438,39 +557,128 @@ export function Replay2D({ info, heroMap, profiles, subjectId }: Replay2DProps) 
           </div>
 
           <div className="replay-events">
-            <h3>События</h3>
-            {kills.length ? (
+            <div className="replay-events__head">
+              <h3>События</h3>
+              <small>клик — перемотка</small>
+            </div>
+            <div className="replay-event-tabs" role="tablist" aria-label="Фильтр событий">
+              {filterTabs.map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={eventFilter === tab.id}
+                  className={`replay-event-tab ${eventFilter === tab.id ? 'is-active' : ''}`}
+                  onClick={() => setEventFilter(tab.id)}
+                >
+                  {tab.label} <i>{tab.count}</i>
+                </button>
+              ))}
+            </div>
+            {eventFilter === 'fights' && (
+              <p className="replay-events__hint">
+                Пары врагов, которые обменивались уроном по героям за 3-минутный отрезок (по damage_matrix).
+              </p>
+            )}
+            {visibleTimeline.length ? (
               <ul>
-                {kills.map((kill, index) => {
-                  const killer = kill.killerSlot != null ? slotToPlayer.get(kill.killerSlot) : null;
-                  const victim = slotToPlayer.get(kill.victimSlot);
-                  const killerLabel = killer
-                    ? heroMap.get(killer.hero_id)?.name ?? `Герой #${killer.hero_id}`
-                    : 'Не герой';
-                  const victimLabel = victim
-                    ? heroMap.get(victim.hero_id)?.name ?? `Герой #${victim.hero_id}`
-                    : 'Неизвестно';
+                {visibleTimeline.map((item) => {
+                  if (item.kind === 'kill') {
+                    const { kill } = item;
+                    const killer = kill.killerSlot != null ? slotToPlayer.get(kill.killerSlot) : undefined;
+                    const victim = slotToPlayer.get(kill.victimSlot);
+                    const near = Math.abs(kill.time - timeUi) <= 3;
+                    return (
+                      <li key={item.key}>
+                        <button
+                          type="button"
+                          className={`replay-event replay-event--kill ${near ? 'is-near' : ''}`}
+                          onClick={() => {
+                            setPlaying(false);
+                            seek(kill.time);
+                          }}
+                        >
+                          <span className="replay-event__head">
+                            <span className="replay-event__time">{fmtDuration(kill.time)}</span>
+                            <span className="replay-event__badge replay-event__badge--kill">Убийство</span>
+                          </span>
+                          <span className="replay-event__actors">
+                            {killer && renderActor(killer.player_slot)}
+                            <span className="replay-event__verb">{killer ? 'убил' : 'погиб'}</span>
+                            {victim && renderActor(victim.player_slot)}
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  }
+                  if (item.kind === 'fight') {
+                    const { fight } = item;
+                    const near = timeUi >= fight.startS && timeUi <= fight.endS;
+                    return (
+                      <li key={item.key}>
+                        <button
+                          type="button"
+                          className={`replay-event replay-event--fight ${near ? 'is-near' : ''}`}
+                          onClick={() => {
+                            setPlaying(false);
+                            seek(fight.startS);
+                          }}
+                        >
+                          <span className="replay-event__head">
+                            <span className="replay-event__time">
+                              {fmtDuration(fight.startS)}–{fmtDuration(fight.endS)}
+                            </span>
+                            <span className="replay-event__badge replay-event__badge--fight">Драка</span>
+                          </span>
+                          <span className="replay-event__actors">
+                            {renderActor(fight.slotA)}
+                            <span className="replay-event__verb">⇄</span>
+                            {renderActor(fight.slotB)}
+                          </span>
+                          <span className="replay-event__numbers">
+                            урон {fmtInt(fight.damageAtoB)} ↔ {fmtInt(fight.damageBtoA)} · всего {fmtInt(fight.totalDamage)}
+                            {fight.kills > 0 ? ` · убийств: ${fight.kills}` : ''}
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  }
+                  const { objective } = item;
+                  const near = Math.abs(objective.time - timeUi) <= 3;
                   return (
-                    <li key={`${kill.time}-${kill.victimSlot}-${index}`}>
+                    <li key={item.key}>
                       <button
                         type="button"
-                        className={`replay-event ${Math.abs(kill.time - timeUi) <= 3 ? 'is-near' : ''}`}
+                        className={`replay-event replay-event--objective ${near ? 'is-near' : ''}`}
                         onClick={() => {
                           setPlaying(false);
-                          seek(kill.time);
+                          seek(objective.time);
                         }}
                       >
-                        <span>{fmtDuration(kill.time)}</span>
-                        <strong>{killerLabel}</strong>
-                        <i aria-hidden>→</i>
-                        <strong>{victimLabel}</strong>
+                        <span className="replay-event__head">
+                          <span className="replay-event__time">{fmtDuration(objective.time)}</span>
+                          <span className="replay-event__badge replay-event__badge--objective">Объектив</span>
+                        </span>
+                        <span className="replay-event__objective">
+                          <i className={`replay-mark-dot replay-mark-dot--${objective.team}`} aria-hidden />
+                          <span>
+                            {objectiveLabel(objective)} ·{' '}
+                            <em className={`replay-team-ref replay-team-ref--${objective.team}`}>
+                              {TEAM_NAMES[objective.team]}
+                            </em>
+                          </span>
+                        </span>
                       </button>
                     </li>
                   );
                 })}
               </ul>
             ) : (
-              <p className="replay-note">В метаданных нет смертей игроков.</p>
+              <p className="replay-note">
+                {eventFilter === 'fights'
+                  ? 'В метаданных нет обмена уроном между врагами для этого матча.'
+                  : 'В выбранной категории событий нет.'}
+              </p>
             )}
           </div>
         </aside>
