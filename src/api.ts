@@ -15,7 +15,8 @@ import type {
   RankResponse,
   SteamProfile,
 } from './types';
-import { parseSteamProfileXml } from './lib/account';
+import { accountIdToSteam64, parseSteamProfileXml } from './lib/account';
+import { parseSteamCommunityXml, type SteamCommunityInfo } from './lib/dossier';
 
 export const API_BASE = 'https://api.deadlock-api.com';
 
@@ -97,14 +98,14 @@ export function searchSteam(query: string, limit = 8, includeInactive = false): 
 }
 
 // Steam Community не отдаёт CORS-заголовки, поэтому XML профиля читаем через публичные CORS-прокси.
-const VANITY_PROXIES = [
+const STEAM_XML_PROXIES = [
   (target: string) => `https://cors.red/${target}`,
   (target: string) => `https://api.allorigins.win/raw?url=${encodeURIComponent(target)}`,
 ];
 
 export async function resolveSteamVanity(vanity: string): Promise<number> {
   const target = `https://steamcommunity.com/id/${encodeURIComponent(vanity)}/?xml=1`;
-  for (const proxy of VANITY_PROXIES) {
+  for (const proxy of STEAM_XML_PROXIES) {
     try {
       const response = await fetch(proxy(target), { signal: AbortSignal.timeout(9000) });
       if (!response.ok) continue;
@@ -133,6 +134,37 @@ export async function getSteamProfiles(accountIds: number[]): Promise<SteamProfi
     profiles.push(...(await request<SteamProfile[]>(`/v1/players/steam?${params}`)));
   }
   return profiles;
+}
+
+const steamCommunityCache = new Map<number, Promise<SteamCommunityInfo | null>>();
+
+/** Публичный XML Steam только для проверяемого аккаунта — друзей через прокси не читаем. */
+export function getSteamCommunityInfo(accountId: number): Promise<SteamCommunityInfo | null> {
+  const cached = steamCommunityCache.get(accountId);
+  if (cached) return cached;
+  const promise = (async (): Promise<SteamCommunityInfo | null> => {
+    const target = `https://steamcommunity.com/profiles/${accountIdToSteam64(accountId)}/?xml=1`;
+    for (const proxy of STEAM_XML_PROXIES) {
+      try {
+        const response = await fetch(proxy(target), { signal: AbortSignal.timeout(9000) });
+        if (!response.ok) continue;
+        const xml = await response.text();
+        if (!/<profile[\s>]/i.test(xml)) continue;
+        return parseSteamCommunityXml(xml);
+      } catch {
+        // Прокси не ответил — пробуем следующий.
+      }
+    }
+    return null;
+  })();
+  steamCommunityCache.set(accountId, promise);
+  promise.then(
+    (value) => {
+      if (!value) steamCommunityCache.delete(accountId);
+    },
+    () => steamCommunityCache.delete(accountId),
+  );
+  return promise;
 }
 
 export async function getPlayerBundle(accountId: number): Promise<PlayerBundle> {
@@ -197,6 +229,20 @@ export async function getPlayerBundle(accountId: number): Promise<PlayerBundle> 
   };
 }
 
+const samePartyCache = new Map<number, Promise<MateStats[]>>();
+
+/** Только напарники, с которыми аккаунт реально играл в одной пати (same_party=true). */
+export function getSamePartyMates(accountId: number): Promise<MateStats[]> {
+  const cached = samePartyCache.get(accountId);
+  if (cached) return cached;
+  const promise = request<MateStats[]>(`/v1/players/${accountId}/mate-stats?same_party=true`).catch((error) => {
+    samePartyCache.delete(accountId);
+    throw error;
+  });
+  samePartyCache.set(accountId, promise);
+  return promise;
+}
+
 /* ---------- Матчи ---------- */
 
 export function getMatchMetadata(matchId: number): Promise<MatchMetadata> {
@@ -214,8 +260,16 @@ export function getLiveUrls(): Promise<LiveUrl[]> {
 
 /* ---------- Аналитика ---------- */
 
+let heroMetaPromise: Promise<AnalyticsHeroStats[]> | null = null;
+
 export function getHeroMetaStats(): Promise<AnalyticsHeroStats[]> {
-  return request<AnalyticsHeroStats[]>('/v1/analytics/hero-stats?bucket=no_bucket', 45000);
+  heroMetaPromise ??= request<AnalyticsHeroStats[]>('/v1/analytics/hero-stats?bucket=no_bucket', 45000).catch(
+    (error) => {
+      heroMetaPromise = null;
+      throw error;
+    },
+  );
+  return heroMetaPromise;
 }
 
 export function getRankDistribution(): Promise<RankDistributionEntry[]> {

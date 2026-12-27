@@ -71,6 +71,10 @@ function steam64ToAccountId(value: string): AccountInput {
   return id >= 0n && id <= MAX_ACCOUNT_ID ? { kind: 'id', id: Number(id) } : null;
 }
 
+export function accountIdToSteam64(accountId: number): string {
+  return (STEAM64_BASE + BigInt(accountId)).toString();
+}
+
 /** Достаёт SteamID64 из XML-профиля Steam Community и переводит в account_id (SteamID3). */
 export function parseSteamProfileXml(xml: string): number | null {
   const match = xml.match(/<steamID64>(\d{17})<\/steamID64>/);

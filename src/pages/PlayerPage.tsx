@@ -9,6 +9,7 @@ import {
   LayoutDashboard,
   Radio,
   RefreshCw,
+  ScanSearch,
   Search,
   Swords,
   Users,
@@ -33,6 +34,7 @@ import {
 } from '../lib/format';
 import { matchPath, playerPath, replaceRoute } from '../lib/router';
 import type { Hero, PlayerBundle, Rank } from '../types';
+import { DossierTab } from './player/DossierTab';
 import { HeroesTab } from './player/HeroesTab';
 import { MatchesTab } from './player/MatchesTab';
 import { OverviewTab } from './player/OverviewTab';
@@ -40,10 +42,11 @@ import { RegionTab } from './player/RegionTab';
 import { SocialTab } from './player/SocialTab';
 import { heroName } from './player/shared';
 
-type TabName = 'overview' | 'matches' | 'heroes' | 'social' | 'region';
+type TabName = 'overview' | 'dossier' | 'matches' | 'heroes' | 'social' | 'region';
 
 const TABS: { id: TabName; label: string; icon: typeof History }[] = [
   { id: 'overview', label: 'Обзор', icon: LayoutDashboard },
+  { id: 'dossier', label: 'Досье', icon: ScanSearch },
   { id: 'matches', label: 'Матчи', icon: History },
   { id: 'heroes', label: 'Герои', icon: Swords },
   { id: 'social', label: 'Напарники и враги', icon: Users },
@@ -385,6 +388,7 @@ export function PlayerPage({ accountId, initialTab }: PlayerPageProps) {
             onShowHeroMatches={(heroId) => changeTab('matches', { heroId, nonce: Date.now() })}
           />
         )}
+        {tab === 'dossier' && <DossierTab bundle={bundle} heroMap={heroMap} ranks={ranks} />}
         {tab === 'matches' && (
           <MatchesTab
             key={matchSeed ? `${matchSeed.heroId}-${matchSeed.nonce}` : 'all-matches'}
