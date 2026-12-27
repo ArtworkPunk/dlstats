@@ -200,6 +200,34 @@ describe('buildHeroSkillRows', () => {
     expect(rows[0].baselineKda).toBeNull();
     expect(rows[0].heroName).toBe('Герой #3');
   });
+
+  it('считает точность, души и добивания за матч и сравнивает с базлайном', () => {
+    const rows = buildHeroSkillRows(
+      [
+        heroStat({
+          matches_played: 20,
+          time_played: 36_000,
+          accuracy: 0.55,
+          networth_per_min: 1000,
+          last_hits_per_min: 5,
+        }),
+      ],
+      [
+        heroMeta({
+          total_shots_hit: 120_000,
+          total_shots_missed: 80_000,
+          total_net_worth: 60_000_000,
+          total_last_hits: 200_000,
+        }),
+      ],
+    );
+    expect(rows[0].networthPerMatch).toBe(30_000);
+    expect(rows[0].lastHitsPerMatch).toBe(150);
+    expect(rows[0].baselineAccuracy).toBeCloseTo(0.6);
+    expect(rows[0].baselineNetworthPerMatch).toBe(30_000);
+    expect(rows[0].baselineLastHitsPerMatch).toBe(100);
+    expect(rows[0].accuracyRatio).toBeCloseTo(0.55 / 0.6);
+  });
 });
 
 describe('buildArchetype', () => {
@@ -207,6 +235,18 @@ describe('buildArchetype', () => {
     const result = buildArchetype([heroStat({ time_played: 3600, total_player_damage: 120_000 })]);
     expect(result?.key).toBe('striker');
     expect(result?.damagePerMin).toBeCloseTo(2000);
+  });
+
+  it('усредняет точность, души, крит и добивания с весом по времени', () => {
+    const result = buildArchetype([
+      heroStat({ time_played: 1800, accuracy: 0.4, crit_shot_rate: 0.1, last_hits_per_min: 4, obj_damage_per_min: 200, damage_taken_per_min: 800 }),
+      heroStat({ time_played: 1800, accuracy: 0.6, crit_shot_rate: 0.2, last_hits_per_min: 6, obj_damage_per_min: 300, damage_taken_per_min: 1000 }),
+    ]);
+    expect(result?.accuracy).toBeCloseTo(0.5);
+    expect(result?.critShotRate).toBeCloseTo(0.15);
+    expect(result?.lastHitsPerMin).toBeCloseTo(5);
+    expect(result?.objDamagePerMin).toBeCloseTo(250);
+    expect(result?.damageTakenPerMin).toBeCloseTo(900);
   });
 
   it('выбирает «Координатор» при большой доле ассистов', () => {

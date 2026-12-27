@@ -2839,8 +2839,8 @@
 
 .skill-row__metrics {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
 }
 
 .skill-metric {
@@ -3062,6 +3062,12 @@
   color: var(--muted);
   font-size: 12px;
   line-height: 1.45;
+}
+
+@media (max-width: 1120px) {
+  .skill-row__metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 980px) {

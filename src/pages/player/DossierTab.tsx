@@ -232,6 +232,12 @@ export function DossierTab({ bundle, heroMap, ranks }: PlayerTabProps) {
       winrate: archetype?.winrate ?? summary.winrate,
       kda: archetype?.kda ?? summary.kda,
       damagePerMin: archetype?.damagePerMin ?? null,
+      accuracy: archetype?.accuracy ?? null,
+      networthPerMin: archetype?.networthPerMin ?? null,
+      objDamagePerMin: archetype?.objDamagePerMin ?? null,
+      damageTakenPerMin: archetype?.damageTakenPerMin ?? null,
+      critShotRate: archetype?.critShotRate ?? null,
+      lastHitsPerMin: archetype?.lastHitsPerMin ?? null,
     }),
     [bundle.accountId, displayName, profile, topHero, topHeroStat, heroMap, badge, ranks, emblem.color, archetype, summary],
   );
@@ -571,8 +577,8 @@ export function DossierTab({ bundle, heroMap, ranks }: PlayerTabProps) {
             <p className="panel__eyebrow">Скилл против ранга</p>
             <h3>Статистика на героях против среднего</h3>
             <p className="panel__note">
-              Сравниваем ваши средние на герое со средними по всем игрокам (без разбивки по рангам). «Выше
-              среднего» — не приговор, а повод посмотреть матчи.
+              Сравниваем ваши средние на герое со средними по всем игрокам (без разбивки по рангам): винрейт, KDA,
+              урон, точность, души и добивания. «Выше среднего» — не приговор, а повод посмотреть матчи.
             </p>
           </div>
           <Crosshair size={20} className="panel__icon" aria-hidden />
@@ -606,6 +612,21 @@ export function DossierTab({ bundle, heroMap, ranks }: PlayerTabProps) {
                     label="Урон за матч"
                     value={fmtInt(row.damagePerMatch)}
                     base={row.baselineDamagePerMatch != null ? fmtInt(row.baselineDamagePerMatch) : null}
+                  />
+                  <SkillMetric
+                    label="Точность"
+                    value={fmtPercent(row.accuracy, 1)}
+                    base={row.baselineAccuracy != null ? fmtPercent(row.baselineAccuracy, 1) : null}
+                  />
+                  <SkillMetric
+                    label="Души за матч"
+                    value={fmtInt(row.networthPerMatch)}
+                    base={row.baselineNetworthPerMatch != null ? fmtInt(row.baselineNetworthPerMatch) : null}
+                  />
+                  <SkillMetric
+                    label="Добивания за матч"
+                    value={fmtInt(row.lastHitsPerMatch)}
+                    base={row.baselineLastHitsPerMatch != null ? fmtInt(row.baselineLastHitsPerMatch) : null}
                   />
                 </div>
                 <span className={`skill-verdict skill-verdict--${row.verdict}`}>{VERDICT_LABEL[row.verdict]}</span>

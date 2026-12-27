@@ -82,7 +82,7 @@ export function FighterCardModal({ data, onClose }: FighterCardModalProps) {
         )}
 
         <footer className="card-modal__foot">
-          <p>PNG 1080×1350. Если картинки не загрузились из-за CORS, карточка всё равно соберётся с текстом.</p>
+          <p>PNG 1080×1900. Если картинки не загрузились из-за CORS, карточка всё равно соберётся с текстом.</p>
           <button type="button" className="btn btn--primary" onClick={download} disabled={status !== 'ready'}>
             <Download size={16} aria-hidden /> Скачать PNG
           </button>

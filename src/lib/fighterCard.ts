@@ -1,7 +1,7 @@
-import { fmtInt, fmtKda, fmtPercent, initials } from './format';
+import { fmtDecimal, fmtInt, fmtKda, fmtPercent, initials } from './format';
 
 export const CARD_WIDTH = 1080;
-export const CARD_HEIGHT = 1350;
+export const CARD_HEIGHT = 1900;
 
 export interface FighterCardData {
   accountId: number;
@@ -17,6 +17,12 @@ export interface FighterCardData {
   winrate: number | null;
   kda: number | null;
   damagePerMin: number | null;
+  accuracy: number | null;
+  networthPerMin: number | null;
+  objDamagePerMin: number | null;
+  damageTakenPerMin: number | null;
+  critShotRate: number | null;
+  lastHitsPerMin: number | null;
 }
 
 const DISPLAY = '"Unbounded Variable", "Unbounded", system-ui, sans-serif';
@@ -284,20 +290,33 @@ function drawCard(
   ctx.font = `600 ${rankSize}px ${DISPLAY}`;
   ctx.fillText(truncate(ctx, data.rankName, 420), 590, 756);
 
-  drawStatCard(ctx, 76, 812, 'Матчи', fmtInt(data.matches));
-  drawStatCard(ctx, 540, 812, 'Винрейт', fmtPercent(data.winrate));
-  drawStatCard(ctx, 76, 1000, 'KDA', fmtKda(data.kda));
-  drawStatCard(ctx, 540, 1000, 'Урон в минуту', data.damagePerMin != null ? fmtInt(data.damagePerMin) : '—');
+  const stats: [string, string][] = [
+    ['Матчи', fmtInt(data.matches)],
+    ['Винрейт', fmtPercent(data.winrate)],
+    ['KDA', fmtKda(data.kda)],
+    ['Урон в минуту', data.damagePerMin != null ? fmtInt(data.damagePerMin) : '—'],
+    ['Точность', fmtPercent(data.accuracy, 1)],
+    ['Души в минуту', data.networthPerMin != null ? fmtInt(data.networthPerMin) : '—'],
+    ['Урон по объективам', data.objDamagePerMin != null ? fmtInt(data.objDamagePerMin) : '—'],
+    ['Получаемый урон', data.damageTakenPerMin != null ? fmtInt(data.damageTakenPerMin) : '—'],
+    ['Крит-выстрелы', fmtPercent(data.critShotRate, 1)],
+    ['Добивания в минуту', data.lastHitsPerMin != null ? fmtDecimal(data.lastHitsPerMin, 1) : '—'],
+  ];
+  stats.forEach(([label, value], index) => {
+    const column = index % 2;
+    const row = Math.floor(index / 2);
+    drawStatCard(ctx, column === 0 ? 76 : 540, 812 + row * 188, label, value);
+  });
 
   ctx.fillStyle = 'rgba(154, 147, 133, 0.85)';
   ctx.font = `400 19px ${BODY}`;
   ctx.fillText(
     truncate(ctx, 'Архетип — условное название по средним цифрам, а не оценка скилла.', 928),
     76,
-    1234,
+    1798,
   );
   ctx.fillStyle = 'rgba(112, 107, 97, 0.95)';
-  ctx.fillText('Данные Deadlock API · dlstats', 76, 1272);
+  ctx.fillText('Данные Deadlock API · dlstats', 76, 1838);
 }
 
 export async function renderFighterCard(canvas: HTMLCanvasElement, data: FighterCardData): Promise<void> {

@@ -60,11 +60,18 @@ export interface HeroSkillRow {
   winrate: number;
   kda: number;
   damagePerMatch: number;
+  accuracy: number;
+  networthPerMatch: number;
+  lastHitsPerMatch: number;
   baselineWinrate: number | null;
   baselineKda: number | null;
   baselineDamagePerMatch: number | null;
+  baselineAccuracy: number | null;
+  baselineNetworthPerMatch: number | null;
+  baselineLastHitsPerMatch: number | null;
   damageRatio: number | null;
   kdaRatio: number | null;
+  accuracyRatio: number | null;
   verdict: 'above' | 'near' | 'below' | 'unknown';
 }
 
@@ -84,17 +91,29 @@ export function buildHeroSkillRows(
       const winrate = item.wins / matches;
       const kda = (item.kills + item.assists) / Math.max(1, item.deaths);
       const damagePerMatch = item.total_player_damage / matches;
+      const minutes = item.time_played / 60;
+      const accuracy = item.accuracy;
+      const networthPerMatch = minutes > 0 ? (item.networth_per_min * minutes) / matches : 0;
+      const lastHitsPerMatch = minutes > 0 ? (item.last_hits_per_min * minutes) / matches : 0;
       const base = baseline.get(item.hero_id);
       let baselineWinrate: number | null = null;
       let baselineKda: number | null = null;
       let baselineDamagePerMatch: number | null = null;
+      let baselineAccuracy: number | null = null;
+      let baselineNetworthPerMatch: number | null = null;
+      let baselineLastHitsPerMatch: number | null = null;
       if (base && base.matches > 0) {
         baselineWinrate = base.wins / base.matches;
         baselineKda = (base.total_kills + base.total_assists) / Math.max(1, base.total_deaths);
         baselineDamagePerMatch = base.total_player_damage / base.matches;
+        const shots = base.total_shots_hit + base.total_shots_missed;
+        baselineAccuracy = shots > 0 ? base.total_shots_hit / shots : null;
+        baselineNetworthPerMatch = base.total_net_worth / base.matches;
+        baselineLastHitsPerMatch = base.total_last_hits / base.matches;
       }
       const damageRatio = baselineDamagePerMatch ? damagePerMatch / baselineDamagePerMatch : null;
       const kdaRatio = baselineKda ? kda / baselineKda : null;
+      const accuracyRatio = baselineAccuracy ? accuracy / baselineAccuracy : null;
       let verdict: HeroSkillRow['verdict'] = 'unknown';
       if (damageRatio != null && kdaRatio != null) {
         if (damageRatio >= 1.12 && kdaRatio >= 1.12) verdict = 'above';
@@ -108,11 +127,18 @@ export function buildHeroSkillRows(
         winrate,
         kda,
         damagePerMatch,
+        accuracy,
+        networthPerMatch,
+        lastHitsPerMatch,
         baselineWinrate,
         baselineKda,
         baselineDamagePerMatch,
+        baselineAccuracy,
+        baselineNetworthPerMatch,
+        baselineLastHitsPerMatch,
         damageRatio,
         kdaRatio,
+        accuracyRatio,
         verdict,
       };
     });
@@ -129,6 +155,11 @@ export interface FighterArchetype {
   kda: number;
   damagePerMin: number;
   networthPerMin: number;
+  accuracy: number;
+  critShotRate: number;
+  lastHitsPerMin: number;
+  objDamagePerMin: number;
+  damageTakenPerMin: number;
   assistsShare: number;
   deathsPerMatch: number;
 }
@@ -143,7 +174,8 @@ export function buildArchetype(heroStats: HeroStats[]): FighterArchetype | null 
   const deaths = heroStats.reduce((sum, item) => sum + item.deaths, 0);
   const assists = heroStats.reduce((sum, item) => sum + item.assists, 0);
   const damage = heroStats.reduce((sum, item) => sum + item.total_player_damage, 0);
-  const networthWeighted = heroStats.reduce((sum, item) => sum + item.networth_per_min * item.time_played, 0);
+  const weighted = (pick: (item: HeroStats) => number) =>
+    heroStats.reduce((sum, item) => sum + pick(item) * item.time_played, 0) / timePlayed;
 
   const minutes = timePlayed / 60;
   const metrics = {
@@ -151,7 +183,12 @@ export function buildArchetype(heroStats: HeroStats[]): FighterArchetype | null 
     winrate: wins / matches,
     kda: (kills + assists) / Math.max(1, deaths),
     damagePerMin: damage / minutes,
-    networthPerMin: networthWeighted / timePlayed,
+    networthPerMin: weighted((item) => item.networth_per_min),
+    accuracy: weighted((item) => item.accuracy),
+    critShotRate: weighted((item) => item.crit_shot_rate),
+    lastHitsPerMin: weighted((item) => item.last_hits_per_min),
+    objDamagePerMin: weighted((item) => item.obj_damage_per_min),
+    damageTakenPerMin: weighted((item) => item.damage_taken_per_min),
     assistsShare: kills + assists > 0 ? assists / (kills + assists) : 0,
     deathsPerMatch: deaths / matches,
   };
