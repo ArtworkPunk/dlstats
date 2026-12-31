@@ -150,13 +150,13 @@ function BuildDetail({ payload, stat, ranks }: { payload: BuildSearchResult; sta
               </header>
               {category.description?.trim() && <p className="build-cat__desc">{category.description.trim()}</p>}
               {mods.length > 0 && (
-                <div className="build-items">
+                <div className="build-tiles">
                   {mods.map((mod, modIndex) => {
                     const meta = ITEMS[String(mod.ability_id)];
                     const label = meta?.n ?? `Предмет #${mod.ability_id}`;
                     return (
-                      <span className={`build-item build-item--${meta?.s ?? 'weapon'}`} key={`${mod.ability_id}-${modIndex}`} title={label}>
-                        <span className="build-item__art">
+                      <span className={`build-tile build-tile--${meta?.s ?? 'weapon'}`} key={`${mod.ability_id}-${modIndex}`} title={label}>
+                        <span className="build-tile__art">
                           {meta?.i ? (
                             <img src={meta.i} alt="" loading="lazy" referrerPolicy="no-referrer" />
                           ) : (

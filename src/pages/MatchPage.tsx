@@ -484,7 +484,7 @@ export function MatchPage({ matchId, playerId }: MatchPageProps) {
                 Финальная сборка <small>{selectedBuild.length} предметов</small>
               </h3>
               {selectedBuild.length ? (
-                <div className="build-grid">
+                <div className="match-build-grid">
                   {selectedBuild.map(({ event, meta: item }) => (
                     <BuildItem key={event.item_id} meta={item} boughtAt={event.game_time_s} />
                   ))}
@@ -613,16 +613,14 @@ function RosterRow({
 
 function BuildItem({ meta, boughtAt }: { meta: ItemMeta; boughtAt: number }) {
   return (
-    <div className="build-item" title={`${meta.n} · ${fmtDuration(boughtAt)} · ${fmtInt(meta.c)} душ`}>
-      <span className="build-item__icon">
+    <div
+      className={`match-build-item match-build-item--${meta.s ?? 'weapon'}`}
+      title={`${meta.n} · ${SLOT_LABELS[meta.s] ?? meta.s ?? 'Предмет'} · ${fmtInt(meta.c)} душ · куплено на ${fmtDuration(boughtAt)}`}
+    >
+      <span className="match-build-item__icon">
         {meta.i ? <img src={meta.i} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <i>{meta.t}</i>}
       </span>
-      <span className="build-item__text">
-        <strong>{meta.n}</strong>
-        <small>
-          {SLOT_LABELS[meta.s] ?? meta.s ?? 'Предмет'} · {fmtInt(meta.c)} душ
-        </small>
-      </span>
+      <span className="match-build-item__name">{meta.n}</span>
     </div>
   );
 }
