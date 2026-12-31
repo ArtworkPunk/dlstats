@@ -1,7 +1,9 @@
 import { useEffect } from 'react';
 import { ErrorState, PageShell, SiteFooter, SiteHeader } from './components/Layout';
 import { useRoute } from './lib/router';
+import { BuildsPage } from './pages/BuildsPage';
 import { HomePage } from './pages/HomePage';
+import { ItemsPage } from './pages/ItemsPage';
 import { LiveArenaPage } from './pages/LivePage';
 import { MatchPage } from './pages/MatchPage';
 import { MetaPage } from './pages/MetaPage';
@@ -16,6 +18,8 @@ export default function App() {
     else if (route.name === 'match') document.title = `Матч #${route.matchId} — DLSTATS`;
     else if (route.name === 'live') document.title = 'Пульс Арены — DLSTATS';
     else if (route.name === 'meta') document.title = 'Мета Арены — DLSTATS';
+    else if (route.name === 'items') document.title = 'Предметы — DLSTATS';
+    else if (route.name === 'builds') document.title = 'Сборки — DLSTATS';
     else document.title = 'Страница не найдена — DLSTATS';
   }, [route]);
 
@@ -33,6 +37,8 @@ export default function App() {
       )}
       {route.name === 'live' && <LiveArenaPage />}
       {route.name === 'meta' && <MetaPage />}
+      {route.name === 'items' && <ItemsPage />}
+      {route.name === 'builds' && <BuildsPage />}
       {route.name === 'notFound' && (
         <PageShell>
           <div className="container page-container">

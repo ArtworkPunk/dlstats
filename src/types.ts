@@ -244,10 +244,63 @@ export interface ItemMeta {
   t: number;
   s: string;
   c: number;
+  d?: string;
+  p?: string[];
+  a?: number;
+  sh?: number;
+  cl?: string;
 }
 
 export interface ItemCatalog {
   [itemId: string]: ItemMeta;
+}
+
+export interface HeroBuildStat {
+  hero_id: number;
+  hero_build_id: number;
+  bucket: number;
+  wins: number;
+  losses: number;
+  matches: number;
+  players: number;
+  avg_average_badge?: number | null;
+}
+
+export interface BuildMod {
+  ability_id: number;
+  annotation?: string | null;
+  sell_priority?: number | null;
+  imbue_target_ability_id?: number | null;
+}
+
+export interface BuildCategory {
+  name: string;
+  description?: string | null;
+  optional?: boolean | null;
+  mods: BuildMod[];
+}
+
+export interface HeroBuildDetails {
+  mod_categories: BuildCategory[];
+  ability_order?: unknown;
+}
+
+export interface HeroBuild {
+  hero_id: number;
+  hero_build_id: number;
+  author_account_id: number;
+  last_updated_timestamp?: number | null;
+  publish_timestamp?: number | null;
+  name: string;
+  description?: string | null;
+  version?: number;
+  details: HeroBuildDetails;
+}
+
+export interface BuildSearchResult {
+  hero_build: HeroBuild;
+  num_favorites?: number | null;
+  num_weekly_favorites?: number | null;
 }
 
 export interface PlayerBundle {

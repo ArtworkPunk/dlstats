@@ -1,8 +1,10 @@
 import type {
   ActiveMatch,
   AnalyticsHeroStats,
+  BuildSearchResult,
   EnemyStats,
   Hero,
+  HeroBuildStat,
   HeroStats,
   LiveUrl,
   MapMeta,
@@ -285,4 +287,56 @@ export function getHeroMetaStats(): Promise<AnalyticsHeroStats[]> {
 
 export function getRankDistribution(): Promise<RankDistributionEntry[]> {
   return request<RankDistributionEntry[]>('/v1/players/rank/distribution', 45000);
+}
+
+/* ---------- Предметы и сборки ---------- */
+
+const buildStatsCache = new Map<number, Promise<HeroBuildStat[]>>();
+
+/** Статистика сборок героя только среди игроков Фантом+; кэшируется на сессию. */
+export function getHeroBuildStats(heroId: number, minBadge = 91): Promise<HeroBuildStat[]> {
+  const cached = buildStatsCache.get(heroId);
+  if (cached) return cached;
+  const params = new URLSearchParams({
+    hero_ids: String(heroId),
+    min_average_badge: String(minBadge),
+    min_matches: '20',
+    include_performance: 'true',
+  });
+  const promise = request<HeroBuildStat[]>(`/v1/analytics/hero-build-stats?${params}`, 60000).catch(
+    (error) => {
+      buildStatsCache.delete(heroId);
+      throw error;
+    },
+  );
+  buildStatsCache.set(heroId, promise);
+  return promise;
+}
+
+const heroBuildCache = new Map<string, Promise<BuildSearchResult>>();
+
+export function getHeroBuild(heroId: number, buildId: number): Promise<BuildSearchResult> {
+  const key = `${heroId}:${buildId}`;
+  const cached = heroBuildCache.get(key);
+  if (cached) return cached;
+  const promise = request<BuildSearchResult>(`/v1/builds/${heroId}/${buildId}`, 30000).catch(
+    (error) => {
+      heroBuildCache.delete(key);
+      throw error;
+    },
+  );
+  heroBuildCache.set(key, promise);
+  return promise;
+}
+
+/** Запасной вариант, если у героя нет статистики сборок: популярные публичные сборки. */
+export function searchHeroBuilds(heroId: number): Promise<BuildSearchResult[]> {
+  const params = new URLSearchParams({
+    hero_id: String(heroId),
+    only_latest: 'true',
+    limit: '12',
+    sort_by: 'weekly_favorites',
+    sort_direction: 'desc',
+  });
+  return request<BuildSearchResult[]>(`/v1/builds?${params}`, 30000);
 }

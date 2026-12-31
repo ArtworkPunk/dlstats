@@ -1,4 +1,4 @@
-import { fmtDecimal, fmtInt, fmtKda, fmtPercent, initials } from './format';
+import { fmtCompact, fmtDecimal, fmtDuration, fmtInt, fmtKda, fmtPercent, fmtSigned, initials } from './format';
 
 export const CARD_WIDTH = 1080;
 export const CARD_HEIGHT = 1900;
@@ -11,18 +11,29 @@ export interface FighterCardData {
   heroImageUrl: string | null;
   rankName: string;
   rankColor: string;
+  rankImageUrl: string | null;
   archetypeTitle: string;
   archetypeDescription: string;
   matches: number;
+  wins: number;
+  losses: number;
   winrate: number | null;
   kda: number | null;
+  avgKills: number;
+  avgDeaths: number;
+  avgAssists: number;
+  avgNetWorth: number | null;
+  avgLastHits: number | null;
+  avgDenies: number | null;
+  streakText: string;
+  streakHint: string;
+  accuracyAllHeroes: number | null;
+  avgLevel: number | null;
+  avgDuration: number | null;
   damagePerMin: number | null;
-  accuracy: number | null;
-  networthPerMin: number | null;
-  objDamagePerMin: number | null;
-  damageTakenPerMin: number | null;
-  critShotRate: number | null;
-  lastHitsPerMin: number | null;
+  form: ('win' | 'loss' | 'neutral')[];
+  ratingValue: number | null;
+  ratingGames: number;
 }
 
 const DISPLAY = '"Unbounded Variable", "Unbounded", system-ui, sans-serif';
@@ -139,6 +150,7 @@ function drawStatCard(
   y: number,
   label: string,
   value: string,
+  hint?: string,
 ) {
   const w = 464;
   const h = 170;
@@ -152,13 +164,50 @@ function drawStatCard(
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = 'rgba(180, 170, 150, 0.95)';
-  ctx.font = `600 22px ${BODY}`;
-  ctx.fillText(label.toUpperCase(), x + 34, y + 52);
+  ctx.font = `600 21px ${BODY}`;
+  ctx.fillText(label.toUpperCase(), x + 34, y + 46);
 
   ctx.fillStyle = '#f2ead9';
-  const size = fitFont(ctx, value, w - 68, 58, 30, 700, DISPLAY);
+  const size = fitFont(ctx, value, w - 68, 54, 28, 700, DISPLAY);
   ctx.font = `700 ${size}px ${DISPLAY}`;
-  ctx.fillText(value, x + 34, y + 126);
+  ctx.fillText(value, x + 34, y + 112);
+
+  if (hint) {
+    ctx.fillStyle = 'rgba(154, 147, 133, 0.95)';
+    ctx.font = `500 17px ${BODY}`;
+    ctx.fillText(truncate(ctx, hint, w - 68), x + 34, y + 150);
+  }
+}
+
+function drawFormPills(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  form: FighterCardData['form'],
+) {
+  const pill = 38;
+  const gap = 8;
+  form.forEach((outcome, index) => {
+    const px = x + index * (pill + gap);
+    const fill =
+      outcome === 'win' ? 'rgba(91, 192, 166, 0.22)' : outcome === 'loss' ? 'rgba(224, 101, 70, 0.22)' : 'rgba(255, 255, 255, 0.07)';
+    const stroke =
+      outcome === 'win' ? 'rgba(91, 192, 166, 0.65)' : outcome === 'loss' ? 'rgba(224, 101, 70, 0.65)' : 'rgba(236, 220, 186, 0.18)';
+    const ink = outcome === 'win' ? '#8fe0cd' : outcome === 'loss' ? '#f3a18b' : '#9a9385';
+    roundedRect(ctx, px, y, pill, pill, 10);
+    ctx.fillStyle = fill;
+    ctx.fill();
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = ink;
+    ctx.font = `700 19px ${DISPLAY}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(outcome === 'win' ? 'W' : outcome === 'loss' ? 'L' : '–', px + pill / 2, y + pill / 2 + 1);
+  });
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
 }
 
 function drawCard(
@@ -166,6 +215,7 @@ function drawCard(
   data: FighterCardData,
   avatar: HTMLImageElement | null,
   hero: HTMLImageElement | null,
+  rankEmblem: HTMLImageElement | null,
 ) {
   const W = CARD_WIDTH;
   const H = CARD_HEIGHT;
@@ -256,56 +306,81 @@ function drawCard(
 
   ctx.fillStyle = '#e3aa4b';
   ctx.font = `600 20px ${BODY}`;
-  ctx.fillText('АРХЕТИП', 76, 352);
+  ctx.fillText('АРХЕТИП', 76, 336);
 
   ctx.fillStyle = '#ffd98f';
-  const titleSize = fitFont(ctx, data.archetypeTitle.toUpperCase(), 928, 86, 44, 700, DISPLAY);
+  const titleSize = fitFont(ctx, data.archetypeTitle.toUpperCase(), 928, 78, 40, 700, DISPLAY);
   ctx.font = `700 ${titleSize}px ${DISPLAY}`;
-  ctx.fillText(truncate(ctx, data.archetypeTitle.toUpperCase(), 928), 76, 448);
+  ctx.fillText(truncate(ctx, data.archetypeTitle.toUpperCase(), 928), 76, 410);
 
   ctx.fillStyle = 'rgba(213, 203, 184, 0.95)';
-  ctx.font = `400 30px ${BODY}`;
-  const lines = wrapLines(ctx, data.archetypeDescription, 928, 3);
-  lines.forEach((line, index) => ctx.fillText(line, 76, 508 + index * 42));
+  ctx.font = `400 27px ${BODY}`;
+  const lines = wrapLines(ctx, data.archetypeDescription, 928, 2);
+  lines.forEach((line, index) => ctx.fillText(line, 76, 462 + index * 38));
+
+  ctx.fillStyle = 'rgba(154, 147, 133, 0.95)';
+  ctx.font = `600 18px ${BODY}`;
+  ctx.fillText(`ФОРМА · ПОСЛЕДНИЕ ${data.form.length} МАТЧЕЙ`, 76, 570);
+  drawFormPills(ctx, 76, 584, data.form);
+  if (data.ratingGames > 0 && data.ratingValue != null) {
+    ctx.textAlign = 'right';
+    ctx.fillStyle = data.ratingValue >= 0 ? '#8fe0cd' : '#f3a18b';
+    ctx.font = `600 19px ${BODY}`;
+    ctx.fillText(`Рейтинг за ${data.ratingGames}: ${fmtSigned(data.ratingValue)} очков`, W - 76, 610);
+    ctx.textAlign = 'left';
+  }
 
   ctx.strokeStyle = 'rgba(236, 220, 186, 0.14)';
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(76, 648);
-  ctx.lineTo(W - 76, 648);
+  ctx.moveTo(76, 652);
+  ctx.lineTo(W - 76, 652);
   ctx.stroke();
+
+  if (data.rankImageUrl && rankEmblem) {
+    ctx.save();
+    roundedRect(ctx, 588, 688, 64, 64, 14);
+    ctx.clip();
+    drawCover(ctx, rankEmblem, 588, 688, 64, 64);
+    ctx.restore();
+  }
 
   ctx.fillStyle = 'rgba(154, 147, 133, 0.95)';
   ctx.font = `600 19px ${BODY}`;
-  ctx.fillText('ОСНОВНОЙ ГЕРОЙ', 76, 704);
-  ctx.fillText('РАНГ', 590, 704);
+  ctx.fillText('ОСНОВНОЙ ГЕРОЙ', 76, 698);
+  ctx.fillText('РАНГ', data.rankImageUrl ? 664 : 590, 698);
 
   ctx.fillStyle = '#f2ead9';
   const heroSize = fitFont(ctx, data.heroName, 470, 38, 24, 600, DISPLAY);
   ctx.font = `600 ${heroSize}px ${DISPLAY}`;
-  ctx.fillText(truncate(ctx, data.heroName, 470), 76, 756);
+  ctx.fillText(truncate(ctx, data.heroName, 470), 76, 752);
 
   ctx.fillStyle = data.rankColor || '#ffd98f';
-  const rankSize = fitFont(ctx, data.rankName, 420, 38, 22, 600, DISPLAY);
+  const rankX = data.rankImageUrl ? 664 : 590;
+  const rankSize = fitFont(ctx, data.rankName, W - 76 - rankX, 36, 22, 600, DISPLAY);
   ctx.font = `600 ${rankSize}px ${DISPLAY}`;
-  ctx.fillText(truncate(ctx, data.rankName, 420), 590, 756);
+  ctx.fillText(truncate(ctx, data.rankName, W - 76 - rankX), rankX, 752);
 
-  const stats: [string, string][] = [
-    ['Матчи', fmtInt(data.matches)],
-    ['Винрейт', fmtPercent(data.winrate)],
-    ['KDA', fmtKda(data.kda)],
-    ['Урон в минуту', data.damagePerMin != null ? fmtInt(data.damagePerMin) : '—'],
-    ['Точность', fmtPercent(data.accuracy, 1)],
-    ['Души в минуту', data.networthPerMin != null ? fmtInt(data.networthPerMin) : '—'],
-    ['Урон по объективам', data.objDamagePerMin != null ? fmtInt(data.objDamagePerMin) : '—'],
-    ['Получаемый урон', data.damageTakenPerMin != null ? fmtInt(data.damageTakenPerMin) : '—'],
-    ['Крит-выстрелы', fmtPercent(data.critShotRate, 1)],
-    ['Добивания в минуту', data.lastHitsPerMin != null ? fmtDecimal(data.lastHitsPerMin, 1) : '—'],
+  const stats: [string, string, string][] = [
+    ['Матчи', fmtInt(data.matches), `${fmtInt(data.wins)} побед · ${fmtInt(data.losses)} поражений`],
+    ['Винрейт', fmtPercent(data.winrate, 1), `${fmtInt(data.wins + data.losses)} учтённых матчей`],
+    ['Средний KDA', fmtKda(data.kda), `${fmtDecimal(data.avgKills)} / ${fmtDecimal(data.avgDeaths)} / ${fmtDecimal(data.avgAssists)}`],
+    ['Средние души', data.avgNetWorth != null ? fmtCompact(data.avgNetWorth) : '—', 'за матч'],
+    [
+      'Добивания',
+      data.avgLastHits != null ? fmtInt(data.avgLastHits + (data.avgDenies ?? 0)) : '—',
+      `${fmtInt(data.avgLastHits ?? 0)} крипов · ${fmtDecimal(data.avgDenies ?? 0)} отнято`,
+    ],
+    ['Серия', data.streakText, data.streakHint],
+    ['Средняя точность', fmtPercent(data.accuracyAllHeroes, 1), 'по всем героям'],
+    ['Средний уровень', data.avgLevel != null ? fmtDecimal(data.avgLevel) : '—', 'за матч'],
+    ['Средняя длительность', fmtDuration(data.avgDuration), 'за матч'],
+    ['Урон в минуту', data.damagePerMin != null ? fmtInt(data.damagePerMin) : '—', 'за матч'],
   ];
-  stats.forEach(([label, value], index) => {
+  stats.forEach(([label, value, hint], index) => {
     const column = index % 2;
     const row = Math.floor(index / 2);
-    drawStatCard(ctx, column === 0 ? 76 : 540, 812 + row * 188, label, value);
+    drawStatCard(ctx, column === 0 ? 76 : 540, 800 + row * 188, label, value, hint);
   });
 
   ctx.fillStyle = 'rgba(154, 147, 133, 0.85)';
@@ -313,14 +388,18 @@ function drawCard(
   ctx.fillText(
     truncate(ctx, 'Архетип — условное название по средним цифрам, а не оценка скилла.', 928),
     76,
-    1798,
+    1794,
   );
   ctx.fillStyle = 'rgba(112, 107, 97, 0.95)';
-  ctx.fillText('Данные Deadlock API · dlstats', 76, 1838);
+  ctx.fillText('Данные Deadlock API · dlstats', 76, 1834);
 }
 
 export async function renderFighterCard(canvas: HTMLCanvasElement, data: FighterCardData): Promise<void> {
-  const [avatar, hero] = await Promise.all([loadImage(data.avatarUrl), loadImage(data.heroImageUrl)]);
+  const [avatar, hero, rankEmblem] = await Promise.all([
+    loadImage(data.avatarUrl),
+    loadImage(data.heroImageUrl),
+    loadImage(data.rankImageUrl),
+  ]);
   if (typeof document !== 'undefined' && document.fonts?.ready) {
     await document.fonts.ready;
   }
@@ -328,5 +407,5 @@ export async function renderFighterCard(canvas: HTMLCanvasElement, data: Fighter
   if (!ctx) throw new Error('Canvas недоступен в этом браузере.');
   canvas.width = CARD_WIDTH;
   canvas.height = CARD_HEIGHT;
-  drawCard(ctx, data, avatar, hero);
+  drawCard(ctx, data, avatar, hero, rankEmblem);
 }

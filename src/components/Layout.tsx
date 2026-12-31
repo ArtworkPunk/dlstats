@@ -9,7 +9,15 @@ export function Brand({ compact = false }: { compact?: boolean }) {
         <svg viewBox="0 0 40 40" width="34" height="34">
           <path d="M20 2 38 20 20 38 2 20Z" fill="none" stroke="currentColor" strokeWidth="1.6" />
           <path d="M20 7.5 32.5 20 20 32.5 7.5 20Z" fill="none" stroke="currentColor" strokeWidth="0.8" opacity="0.45" />
-          <path d="M14.5 13h6.2c4.7 0 8 2.8 8 7s-3.3 7-8 7h-6.2Zm4 3.6v6.8h2.1c2.3 0 4-1.2 4-3.4s-1.7-3.4-4-3.4Z" fill="currentColor" />
+          <g className="brand__glyph brand__glyph--d">
+            <path d="M14.5 13h6.2c4.7 0 8 2.8 8 7s-3.3 7-8 7h-6.2Zm4 3.6v6.8h2.1c2.3 0 4-1.2 4-3.4s-1.7-3.4-4-3.4Z" fill="currentColor" />
+          </g>
+          {/* Клыки нарисованы вверх ногами: при повороте марки на 180° встают ровно. */}
+          <g className="brand__glyph brand__glyph--fangs" transform="rotate(180 20 20)">
+            <path d="M11.5 13.5Q20 17 28.5 13.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+            <path d="M13.2 14.4 18.6 15.4 15.6 28Z" fill="currentColor" />
+            <path d="M21.4 15.4 26.8 14.4 24.4 28Z" fill="currentColor" />
+          </g>
         </svg>
       </span>
       <span className="brand__text">
@@ -41,6 +49,12 @@ export function SiteHeader({ showSearch }: { showSearch: boolean }) {
           </a>
           <a className="nav-link" href="#/meta">
             Мета
+          </a>
+          <a className="nav-link" href="#/items">
+            Предметы
+          </a>
+          <a className="nav-link" href="#/builds">
+            Билды
           </a>
           <a className="nav-link nav-link--external" href="https://api.deadlock-api.com/" target="_blank" rel="noreferrer">
             Deadlock API <ArrowUpRight size={14} aria-hidden />

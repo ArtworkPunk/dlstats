@@ -15,14 +15,17 @@ import { getHeroMetaStats, getSamePartyMates, getSteamCommunityInfo, getSteamPro
 import { HeroAvatar, heroImage } from '../../components/MatchBits';
 import {
   accountIdToSteam64,
+  buildRatingSeries,
   currentStreak,
   heroPool,
   profileDisplayName,
+  recentForm,
   regionLabel,
   summarizeMatches,
   toPeopleRows,
 } from '../../lib/account';
 import {
+  averageAccuracy,
   buildArchetype,
   buildHeroSkillRows,
   buildObservations,
@@ -42,6 +45,7 @@ import {
   fmtRelative,
   fmtSigned,
   initials,
+  plural,
   rankEmblem,
   rankName,
 } from '../../lib/format';
@@ -171,7 +175,17 @@ export function DossierTab({ bundle, heroMap, ranks }: PlayerTabProps) {
   const activity = useMemo(() => summarizeActivity(bundle.history), [bundle.history]);
   const rankProgress = useMemo(() => summarizeRankProgress(bundle.history), [bundle.history]);
   const streak = useMemo(() => currentStreak(bundle.history), [bundle.history]);
+  const form = useMemo(() => recentForm(bundle.history, 14), [bundle.history]);
+  const rating = useMemo(() => buildRatingSeries(bundle.history, 40), [bundle.history]);
+  const accuracyAllHeroes = useMemo(() => averageAccuracy(bundle.heroStats), [bundle.heroStats]);
   const archetype = useMemo(() => buildArchetype(bundle.heroStats), [bundle.heroStats]);
+  const streakText = streak.kind ? `${streak.kind === 'win' ? 'W' : 'L'}${streak.count}` : '—';
+  const streakHint = streak.kind
+    ? `${streak.count} ${plural(
+        streak.count,
+        streak.kind === 'win' ? ['победа', 'победы', 'побед'] : ['поражение', 'поражения', 'поражений'],
+      )} подряд`
+    : 'Нет данных';
 
   const skillRows = useMemo(
     () => buildHeroSkillRows(bundle.heroStats, extra.heroMeta, 6, (heroId) => heroName(heroMap, heroId)),
@@ -225,21 +239,49 @@ export function DossierTab({ bundle, heroMap, ranks }: PlayerTabProps) {
       heroImageUrl: heroImage(topHero, 'vertical') || heroImage(topHero, 'card') || null,
       rankName: rankName(badge, ranks),
       rankColor: emblem.color,
+      rankImageUrl: badge > 0 ? emblem.url || null : null,
       archetypeTitle: archetype?.title ?? 'Боец',
       archetypeDescription:
         archetype?.description ?? 'В статистике героев недостаточно данных, чтобы собрать архетип.',
-      matches: archetype?.matches ?? summary.total,
-      winrate: archetype?.winrate ?? summary.winrate,
-      kda: archetype?.kda ?? summary.kda,
+      matches: summary.total,
+      wins: summary.wins,
+      losses: summary.losses,
+      winrate: summary.winrate,
+      kda: summary.total ? summary.kda : null,
+      avgKills: summary.avgKills,
+      avgDeaths: summary.avgDeaths,
+      avgAssists: summary.avgAssists,
+      avgNetWorth: summary.total ? summary.avgNetWorth : null,
+      avgLastHits: summary.total ? summary.avgLastHits : null,
+      avgDenies: summary.total ? summary.avgDenies : null,
+      streakText,
+      streakHint,
+      accuracyAllHeroes,
+      avgLevel: summary.total ? summary.avgLevel : null,
+      avgDuration: summary.total ? summary.avgDuration : null,
       damagePerMin: archetype?.damagePerMin ?? null,
-      accuracy: archetype?.accuracy ?? null,
-      networthPerMin: archetype?.networthPerMin ?? null,
-      objDamagePerMin: archetype?.objDamagePerMin ?? null,
-      damageTakenPerMin: archetype?.damageTakenPerMin ?? null,
-      critShotRate: archetype?.critShotRate ?? null,
-      lastHitsPerMin: archetype?.lastHitsPerMin ?? null,
+      form,
+      ratingValue: rating.length ? rating[rating.length - 1].value : null,
+      ratingGames: rating.length,
     }),
-    [bundle.accountId, displayName, profile, topHero, topHeroStat, heroMap, badge, ranks, emblem.color, archetype, summary],
+    [
+      bundle.accountId,
+      displayName,
+      profile,
+      topHero,
+      topHeroStat,
+      heroMap,
+      badge,
+      ranks,
+      emblem.color,
+      archetype,
+      summary,
+      streakText,
+      streakHint,
+      accuracyAllHeroes,
+      form,
+      rating,
+    ],
   );
 
   const rawData = useMemo(

@@ -146,6 +146,16 @@ export function buildHeroSkillRows(
 
 /* ---------- Архетип для карточки бойца ---------- */
 
+/** Средняя точность по всем героям: взвешена по времени в игре, чтобы редкие герои не перевешивали. */
+export function averageAccuracy(heroStats: HeroStats[]): number | null {
+  const relevant = heroStats.filter(
+    (item) => item.matches_played > 0 && item.time_played > 0 && Number.isFinite(item.accuracy),
+  );
+  const totalTime = relevant.reduce((sum, item) => sum + item.time_played, 0);
+  if (!totalTime) return null;
+  return relevant.reduce((sum, item) => sum + item.accuracy * item.time_played, 0) / totalTime;
+}
+
 export interface FighterArchetype {
   key: string;
   title: string;

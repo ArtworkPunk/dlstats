@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  averageAccuracy,
   buildArchetype,
   buildHeroSkillRows,
   buildObservations,
@@ -258,6 +259,22 @@ describe('buildArchetype', () => {
 
   it('возвращает null без статистики', () => {
     expect(buildArchetype([])).toBeNull();
+  });
+});
+
+describe('averageAccuracy', () => {
+  it('считает среднюю точность по всем героям с весом по времени', () => {
+    const result = averageAccuracy([
+      heroStat({ time_played: 1800, accuracy: 0.4 }),
+      heroStat({ time_played: 5400, accuracy: 0.6 }),
+      heroStat({ time_played: 0, accuracy: 0.9 }),
+    ]);
+    expect(result).toBeCloseTo(0.55);
+  });
+
+  it('возвращает null, если играть не на чем', () => {
+    expect(averageAccuracy([])).toBeNull();
+    expect(averageAccuracy([heroStat({ time_played: 0, accuracy: 0 })])).toBeNull();
   });
 });
 
