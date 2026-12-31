@@ -10,6 +10,7 @@ import {
   modeLabel,
   outcomeKind,
   parseAccountInput,
+  parseMatchIdInput,
   parseSteamProfileXml,
   regionLabel,
   summarizeMatches,
@@ -20,6 +21,15 @@ import type { ItemCatalog, MatchItemEvent, PlayerMatch, RegionHistoryEntry } fro
 
 const DEMO_ID = 693993005;
 const DEMO_STEAM64 = '76561198654258733';
+
+describe('match id input', () => {
+  it('принимает ID матча и не трогает SteamID64 и ник', () => {
+    expect(parseMatchIdInput(' 163875927 ')).toBe(163875927);
+    expect(parseMatchIdInput(DEMO_STEAM64)).toBeNull();
+    expect(parseMatchIdInput('PlayerName')).toBeNull();
+    expect(parseMatchIdInput('123')).toBeNull();
+  });
+});
 
 function match(overrides: Partial<PlayerMatch> = {}): PlayerMatch {
   return {

@@ -258,8 +258,27 @@ export function getSamePartyMates(accountId: number): Promise<MateStats[]> {
 
 /* ---------- Матчи ---------- */
 
+const matchMetadataCache = new Map<number, Promise<MatchMetadata>>();
+
 export function getMatchMetadata(matchId: number): Promise<MatchMetadata> {
-  return request<MatchMetadata>(`/v1/matches/${matchId}/metadata`, 45000);
+  const cached = matchMetadataCache.get(matchId);
+  if (cached) return cached;
+  const promise = request<MatchMetadata>(`/v1/matches/${matchId}/metadata`, 45000).catch((error) => {
+    matchMetadataCache.delete(matchId);
+    throw error;
+  });
+  matchMetadataCache.set(matchId, promise);
+  return promise;
+}
+
+/** Проверяет, существует ли завершённый матч с таким ID (для поиска по ID матча). */
+export async function matchExists(matchId: number): Promise<boolean> {
+  try {
+    const metadata = await getMatchMetadata(matchId);
+    return (metadata?.match_info?.players?.length ?? 0) > 0;
+  } catch {
+    return false;
+  }
 }
 
 export function getActiveMatches(accountId?: number): Promise<ActiveMatch[]> {

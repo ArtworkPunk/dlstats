@@ -65,6 +65,12 @@ export function parseAccountInput(raw: string): AccountInput {
   return name ? { kind: 'name', name } : null;
 }
 
+/** ID матча из ввода: только цифры (SteamID64 из 17 цифр сюда не попадает). */
+export function parseMatchIdInput(raw: string): number | null {
+  const value = raw.trim();
+  return /^\d{5,12}$/.test(value) ? Number(value) : null;
+}
+
 function steam64ToAccountId(value: string): AccountInput {
   const numeric = BigInt(value);
   const id = numeric - STEAM64_BASE;

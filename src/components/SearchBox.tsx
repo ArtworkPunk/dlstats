@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, LoaderCircle, Search, X } from 'lucide-react';
-import { resolveSteamVanity, searchSteam } from '../api';
-import { parseAccountInput } from '../lib/account';
+import { matchExists, resolveSteamVanity, searchSteam } from '../api';
+import { parseAccountInput, parseMatchIdInput } from '../lib/account';
 import { fmtInt, initials } from '../lib/format';
-import { navigate, playerPath } from '../lib/router';
+import { matchPath, navigate, playerPath } from '../lib/router';
 import type { SteamProfile } from '../types';
 
 interface SearchBoxProps {
@@ -36,10 +36,32 @@ export function SearchBox({ variant = 'hero', autoFocus = false }: SearchBoxProp
 
   const runSearch = useCallback(
     async (raw: string, live: boolean) => {
+      const matchId = parseMatchIdInput(raw);
+      if (matchId != null) {
+        const requestId = ++requestRef.current;
+        setLoading(true);
+        setError(null);
+        const found = await matchExists(matchId);
+        if (requestId !== requestRef.current) return;
+        setLoading(false);
+        if (found) {
+          requestRef.current += 1;
+          setResults([]);
+          setOpen(false);
+          setQuery('');
+          lastLiveQuery.current = '';
+          inputRef.current?.blur();
+          navigate(matchPath(matchId));
+          return;
+        }
+        // При вводе не уводим в профиль: числовой ID может быть и ID аккаунта.
+        if (live) return;
+      }
+
       const parsed = parseAccountInput(raw);
       if (!parsed) {
         if (!live) {
-          setError('Введите ник, SteamID или ссылку на профиль Steam.');
+          setError('Введите ник, SteamID, ссылку на профиль Steam или ID матча.');
           setOpen(false);
         }
         return;
@@ -119,7 +141,8 @@ export function SearchBox({ variant = 'hero', autoFocus = false }: SearchBoxProp
   useEffect(() => {
     const raw = query.trim();
     const parsed = parseAccountInput(raw);
-    if (raw.length < 2 || (parsed && parsed.kind !== 'name')) {
+    const matchCandidate = parseMatchIdInput(raw) != null;
+    if (raw.length < 2 || (parsed && parsed.kind !== 'name' && !matchCandidate)) {
       lastLiveQuery.current = '';
       setResults([]);
       setOpen(false);
@@ -170,8 +193,8 @@ export function SearchBox({ variant = 'hero', autoFocus = false }: SearchBoxProp
           onKeyDown={(event) => {
             if (event.key === 'Escape') setOpen(false);
           }}
-          placeholder={variant === 'hero' ? 'Ник, SteamID или ссылка на Steam' : 'Найти другой аккаунт…'}
-          aria-label="Поиск аккаунта Deadlock"
+          placeholder={variant === 'hero' ? 'Ник, SteamID, ссылка на Steam или ID матча' : 'Найти аккаунт или матч…'}
+          aria-label="Поиск игрока или матча Deadlock"
           autoComplete="off"
           spellCheck={false}
           autoFocus={autoFocus}
