@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Crown, RefreshCw } from 'lucide-react';
+import { Check, Copy, Crown, RefreshCw } from 'lucide-react';
 import {
   getHeroBuild,
   getHeroBuildStats,
@@ -10,7 +10,13 @@ import {
 } from '../api';
 import { PageShell } from '../components/Layout';
 import { HeroAvatar } from '../components/MatchBits';
-import { buildCategoryLabel, HIGH_TIER_MIN_BADGE, rankHighTierBuilds, type RankedBuild } from '../lib/builds';
+import {
+  buildCategoryLabel,
+  HIGH_TIER_LIMIT,
+  HIGH_TIER_MIN_BADGE,
+  rankHighTierBuilds,
+  type RankedBuild,
+} from '../lib/builds';
 import { fmtDate, fmtInt, fmtPercent, rankName } from '../lib/format';
 import { ITEMS } from '../lib/items';
 import type { BuildSearchResult, Hero, Rank, SteamProfile } from '../types';
@@ -26,12 +32,53 @@ function fmtUpdated(ts: number | null | undefined): string {
   return Number.isNaN(date.getTime()) ? '—' : fmtDate(ts);
 }
 
+const RANK_TIER_FALLBACK: Array<[number, string]> = [
+  [9, 'Фантом'],
+  [10, 'Владыка'],
+  [11, 'Этернус'],
+];
+
+async function copyToClipboard(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    // Fallback для браузеров без Clipboard API.
+  }
+  try {
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.appendChild(area);
+    area.select();
+    const ok = document.execCommand('copy');
+    area.remove();
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
 function BuildDetail({ payload, stat, ranks }: { payload: BuildSearchResult; stat: RankedBuild | null; ranks: Rank[] }) {
+  const [copied, setCopied] = useState<'idle' | 'ok' | 'fail'>('idle');
   const build = payload.hero_build;
   const categories = (build.details.mod_categories ?? []).filter(
     (category) => (category.mods?.length ?? 0) > 0 || category.description?.trim(),
   );
   const badge = stat?.avgBadge ?? null;
+
+  useEffect(() => {
+    if (copied === 'idle') return;
+    const timer = window.setTimeout(() => setCopied('idle'), 2000);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
+
+  const copyId = async () => {
+    const ok = await copyToClipboard(String(build.hero_build_id));
+    setCopied(ok ? 'ok' : 'fail');
+  };
 
   return (
     <div className="build-detail">
@@ -43,7 +90,18 @@ function BuildDetail({ payload, stat, ranks }: { payload: BuildSearchResult; sta
             <p className="build-detail__desc">{build.description.trim()}</p>
           )}
         </div>
-        <span className="build-detail__id">ID {build.hero_build_id}</span>
+        <div className="build-detail__idbox">
+          <button
+            type="button"
+            className={`build-copy ${copied === 'ok' ? 'is-copied' : ''}`}
+            onClick={copyId}
+            title="Скопировать ID сборки"
+          >
+            {copied === 'ok' ? <Check size={14} aria-hidden /> : <Copy size={14} aria-hidden />}
+            <span>{copied === 'ok' ? 'ID скопирован' : copied === 'fail' ? 'Не удалось' : `Копировать ID ${build.hero_build_id}`}</span>
+          </button>
+          <small className="build-detail__hint">Вставьте этот ID в игре в поиске сборок — получите тот же билд.</small>
+        </div>
       </div>
 
       <div className="build-detail__meta">
@@ -125,6 +183,7 @@ export function BuildsPage() {
   const [ranks, setRanks] = useState<Rank[]>([]);
   const [heroId, setHeroId] = useState<number | null>(null);
   const [heroQuery, setHeroQuery] = useState('');
+  const [rankTier, setRankTier] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [builds, setBuilds] = useState<LoadedBuild[]>([]);
@@ -162,14 +221,19 @@ export function BuildsPage() {
 
     (async () => {
       const stats = await getHeroBuildStats(heroId, HIGH_TIER_MIN_BADGE);
-      const ranked = rankHighTierBuilds(stats);
+      const ranked = rankHighTierBuilds(stats, HIGH_TIER_LIMIT, rankTier);
       if (!alive) return;
-      if (ranked.length === 0) {
+      if (rankHighTierBuilds(stats, 1).length === 0) {
         const popular = await searchHeroBuilds(heroId);
         if (!alive) return;
         setFallback(true);
         setBuilds(popular.map((payload) => ({ stat: null, payload })));
         setSelectedId(popular[0]?.hero_build.hero_build_id ?? null);
+        return;
+      }
+      if (ranked.length === 0) {
+        setBuilds([]);
+        setSelectedId(null);
         return;
       }
       const loaded = await Promise.all(
@@ -208,7 +272,7 @@ export function BuildsPage() {
     return () => {
       alive = false;
     };
-  }, [heroId, refreshKey]);
+  }, [heroId, refreshKey, rankTier]);
 
   const heroMap = useMemo(() => new Map(heroes.map((hero) => [hero.id, hero])), [heroes]);
   const selectedHero = heroId != null ? heroMap.get(heroId) : undefined;
@@ -222,10 +286,15 @@ export function BuildsPage() {
   const selected = builds.find((item) => item.payload.hero_build.hero_build_id === selectedId) ?? null;
 
   const authorName = (accountId: number) => profiles.get(accountId)?.personaname || `SteamID3 ${accountId}`;
+  const rankOptions = RANK_TIER_FALLBACK.map(([tier, fallbackName]) => ({
+    tier,
+    name: ranks.find((rank) => rank.tier === tier)?.name ?? fallbackName,
+  }));
+  const rankTierName = rankOptions.find((option) => option.tier === rankTier)?.name ?? '';
 
   return (
     <PageShell>
-      <section className="arena-hero builds-hero">
+      <section className="arena-hero">
         <div className="container">
           <div className="arena-hero__bar">
             <a className="crumb" href="#/">
@@ -289,7 +358,13 @@ export function BuildsPage() {
             <div className="panel__head">
               <div>
                 <p className="panel__eyebrow">Шаг 2 · {selectedHero?.name ?? 'Герой'}</p>
-                <h3>{fallback ? 'Популярные сборки' : 'Лучшие сборки Фантом+'}</h3>
+                <h3>
+                  {fallback
+                    ? 'Популярные сборки'
+                    : rankTier != null
+                      ? `Лучшие сборки: ${rankTierName}`
+                      : 'Лучшие сборки Фантом+'}
+                </h3>
               </div>
               <button
                 type="button"
@@ -301,6 +376,30 @@ export function BuildsPage() {
               </button>
             </div>
 
+            {!loading && !error && !fallback && (
+              <div className="builds-rank-filter" role="group" aria-label="Звание игроков">
+                <button
+                  type="button"
+                  className={`builds-rank-chip ${rankTier === null ? 'is-active' : ''}`}
+                  aria-pressed={rankTier === null}
+                  onClick={() => setRankTier(null)}
+                >
+                  Все · Фантом+
+                </button>
+                {rankOptions.map((option) => (
+                  <button
+                    key={option.tier}
+                    type="button"
+                    className={`builds-rank-chip ${rankTier === option.tier ? 'is-active' : ''}`}
+                    aria-pressed={rankTier === option.tier}
+                    onClick={() => setRankTier(option.tier)}
+                  >
+                    {option.name}
+                  </button>
+                ))}
+              </div>
+            )}
+
             {loading ? (
               <p className="replay-note">Считаем сборки героя и подтягиваем детали…</p>
             ) : error ? (
@@ -308,13 +407,17 @@ export function BuildsPage() {
                 <span>{error}</span>
               </div>
             ) : builds.length === 0 ? (
-              <p className="replay-note">Для этого героя не нашлось сборок. Попробуйте другого героя.</p>
+              <p className="replay-note">
+                {fallback
+                  ? 'Для этого героя не нашлось сборок. Попробуйте другого героя.'
+                  : `Для звания «${rankTierName}» пока нет сборок с 20+ матчами. Выберите другое звание или героя.`}
+              </p>
             ) : (
               <>
                 <p className="panel__note">
                   {fallback
                     ? 'У героя пока нет сборок с 20+ матчами в Фантом+, поэтому показаны публичные сборки по избранному за неделю.'
-                    : `Сборки с 20+ матчами у игроков ранга Фантом+ (бейдж ${HIGH_TIER_MIN_BADGE}+), отсортированы по винрейту.`}
+                    : `Сборки с 20+ матчами${rankTier != null ? ` у игроков звания «${rankTierName}»` : ` у игроков ранга Фантом+ (бейдж ${HIGH_TIER_MIN_BADGE}+)`}, отсортированы по винрейту.`}
                 </p>
                 <div className="builds-list__rows" role="list">
                   {builds.map((item) => {

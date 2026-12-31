@@ -13,6 +13,7 @@ export interface RankedBuild extends HeroBuildStat {
 export function rankHighTierBuilds(
   stats: HeroBuildStat[],
   limit = HIGH_TIER_LIMIT,
+  rankTier: number | null = null,
 ): RankedBuild[] {
   return stats
     .filter((item) => item.matches >= HIGH_TIER_MIN_MATCHES && item.matches > 0)
@@ -21,6 +22,7 @@ export function rankHighTierBuilds(
       winrate: item.wins / item.matches,
       avgBadge: item.avg_average_badge != null ? Math.round(item.avg_average_badge) : null,
     }))
+    .filter((item) => rankTier == null || (item.avgBadge != null && Math.floor(item.avgBadge / 10) === rankTier))
     .sort((a, b) => b.winrate - a.winrate || b.matches - a.matches || b.wins - a.wins)
     .slice(0, limit);
 }

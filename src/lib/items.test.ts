@@ -67,6 +67,18 @@ describe('high tier builds', () => {
     ]);
   });
 
+  it('фильтрует по званию до обрезки списка', () => {
+    const stats = [
+      stat({ hero_build_id: 1, wins: 70, losses: 30, matches: 100, avg_average_badge: 93 }), // Фантом
+      stat({ hero_build_id: 2, wins: 65, losses: 35, matches: 100, avg_average_badge: 105 }), // Владыка
+      stat({ hero_build_id: 3, wins: 60, losses: 40, matches: 100, avg_average_badge: 112 }), // Этернус
+    ];
+    expect(rankHighTierBuilds(stats, 2, 11).map((item) => item.hero_build_id)).toEqual([3]);
+    expect(rankHighTierBuilds(stats, 2, 10).map((item) => item.hero_build_id)).toEqual([2]);
+    expect(rankHighTierBuilds(stats, 2, 9).map((item) => item.hero_build_id)).toEqual([1]);
+    expect(rankHighTierBuilds(stats, 8, 8)).toEqual([]);
+  });
+
   it('переводит служебные названия категорий сборок', () => {
     expect(buildCategoryLabel('#Citadel_HeroBuilds_Mid', 0)).toBe('Середина игры');
     expect(buildCategoryLabel('Utility', 1)).toBe('Утилити');
