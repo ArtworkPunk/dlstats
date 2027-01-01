@@ -38,27 +38,12 @@ function decodeEntities(text: string): string {
   return text.replace(/&(?:nbsp|quot|#39|lt|gt|amp);/g, (match) => ENTITIES[match] ?? match);
 }
 
-/** Достаёт строки изменений из HTML патча и группирует их по герою/предмету. */
-export function parsePatchContent(html: string | null | undefined): ParsedPatch {
-  const text = String(html ?? '')
-    .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<\/(?:p|div|li|h\d)>/gi, '\n')
-    .replace(/<[^>]+>/g, '')
-    .split('\n')
-    .map((line) => decodeEntities(line).replace(/\s+/g, ' ').trim())
-    .filter((line) => /^[-•]\s+/.test(line))
-    .map((line) => line.replace(/^[-•]\s+/, ''))
-    .filter((line) => line.length > 2 && !/^read more$/i.test(line))
-    .filter((line) => !/^[^:]{1,48}\.\.\.$/.test(line));
+/** HTML патча: /v2/patches отдаёт полный текст в content, старый /v1 — в content_encoded. */
+export function patchRawContent(patch: PatchNote): string {
+  return patch.content ?? patch.content_encoded ?? '';
+}
 
-  const changes: PatchChange[] = text.map((line) => {
-    const separator = line.indexOf(': ');
-    const hasSubject = separator > 0 && separator <= 48;
-    const subject = hasSubject ? line.slice(0, separator).trim() : 'Общее';
-    const body = hasSubject ? line.slice(separator + 2).trim() : line;
-    return { subject, text: body, tone: detectTone(body) };
-  });
-
+function buildParsedPatch(changes: PatchChange[]): ParsedPatch {
   const groups: PatchGroup[] = [];
   const bySubject = new Map<string, PatchGroup>();
   for (const change of changes) {
@@ -87,6 +72,57 @@ export function parsePatchContent(html: string | null | undefined): ParsedPatch 
     neutral: count('neutral'),
     topSubject: ranked.find((group) => group.subject !== 'Общее')?.subject ?? ranked[0]?.subject ?? null,
   };
+}
+
+/** Достаёт строки изменений из HTML патча и группирует их по герою/предмету. */
+export function parsePatchContent(html: string | null | undefined): ParsedPatch {
+  const text = String(html ?? '')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(?:p|div|li|h\d)>/gi, '\n')
+    .replace(/<[^>]+>/g, '')
+    .split('\n')
+    .map((line) => decodeEntities(line).replace(/\s+/g, ' ').trim())
+    .filter((line) => /^[-•*]\s+/.test(line))
+    .map((line) => line.replace(/^[-•*]\s+/, ''))
+    .filter((line) => line.length > 2 && !/^read more$/i.test(line))
+    .filter((line) => !/^[^:]{1,48}\.\.\.$/.test(line));
+
+  const changes: PatchChange[] = text.map((line) => {
+    const separator = line.indexOf(': ');
+    const hasSubject = separator > 0 && separator <= 48;
+    const subject = hasSubject ? line.slice(0, separator).trim() : 'Общее';
+    const body = hasSubject ? line.slice(separator + 2).trim() : line;
+    return { subject, text: body, tone: detectTone(body) };
+  });
+
+  return buildParsedPatch(changes);
+}
+
+export type PatchKind = 'hero' | 'item';
+
+/** Герой или предмет определяется по имени из справочников; всё остальное — общие механики. */
+export function classifyPatchSubject(
+  subject: string,
+  heroNames: Set<string>,
+  itemNames: Set<string>,
+): PatchKind | 'general' {
+  const key = subject.trim().toLowerCase();
+  if (heroNames.has(key)) return 'hero';
+  if (itemNames.has(key)) return 'item';
+  return 'general';
+}
+
+export function filterParsedPatch(
+  parsed: ParsedPatch,
+  kind: PatchKind | 'all',
+  heroNames: Set<string>,
+  itemNames: Set<string>,
+): ParsedPatch {
+  if (kind === 'all') return parsed;
+  const changes = parsed.changes.filter(
+    (change) => classifyPatchSubject(change.subject, heroNames, itemNames) === kind,
+  );
+  return buildParsedPatch(changes);
 }
 
 export function detectTone(text: string): PatchTone {

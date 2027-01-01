@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { detectTone, parsePatchContent, patchId, sortPatches } from './patches';
+import {
+  classifyPatchSubject,
+  detectTone,
+  filterParsedPatch,
+  parsePatchContent,
+  patchId,
+  patchRawContent,
+  sortPatches,
+} from './patches';
 import type { PatchNote } from '../types';
 
 describe('patches parser', () => {
@@ -41,5 +49,36 @@ describe('patches parser', () => {
     const parsed = parsePatchContent('<div>steam link only</div>');
     expect(parsed.changes).toEqual([]);
     expect(parsed.topSubject).toBeNull();
+  });
+
+  it('читает полный HTML из /v2/patches и строки со звёздочкой', () => {
+    const patch: PatchNote = {
+      title: 'Test',
+      pub_date: '2026-11-01T00:00:00Z',
+      link: 'https://example.com/p/1',
+      content_encoded: '- старое',
+      content: '<p>- Bebop: Max HP increased from 10 to 20</p><p>* Mystic Shot: Damage reduced from 55 to 45</p>',
+    };
+    expect(patchRawContent(patch)).toContain('Mystic Shot');
+    const parsed = parsePatchContent(patchRawContent(patch));
+    expect(parsed.changes).toHaveLength(2);
+    expect(parsed.groups.map((group) => group.subject)).toEqual(['Bebop', 'Mystic Shot']);
+  });
+
+  it('отделяет героев и предметы от общих изменений', () => {
+    const heroes = new Set(['bebop', 'seven']);
+    const items = new Set(['mystic shot', 'monster rounds']);
+    expect(classifyPatchSubject('Bebop', heroes, items)).toBe('hero');
+    expect(classifyPatchSubject('Mystic Shot', heroes, items)).toBe('item');
+    expect(classifyPatchSubject('Общее', heroes, items)).toBe('general');
+    const parsed = parsePatchContent(
+      '- Bebop: Stamina increased from 2 to 3<br>- Mystic Shot: Damage reduced from 55 to 45<br>- Base HP reduced by 10',
+    );
+    const heroesOnly = filterParsedPatch(parsed, 'hero', heroes, items);
+    expect(heroesOnly.groups.map((group) => group.subject)).toEqual(['Bebop']);
+    expect(heroesOnly.changes).toHaveLength(1);
+    const itemsOnly = filterParsedPatch(parsed, 'item', heroes, items);
+    expect(itemsOnly.groups.map((group) => group.subject)).toEqual(['Mystic Shot']);
+    expect(filterParsedPatch(parsed, 'all', heroes, items)).toBe(parsed);
   });
 });

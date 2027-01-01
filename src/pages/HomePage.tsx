@@ -13,15 +13,15 @@ import {
   Users,
   type LucideIcon,
 } from 'lucide-react';
-import { getHeroMetaStats, getPatches, loadHeroes } from '../api';
+import { getActiveMatches, getHeroMetaStats, getPatches, loadHeroes } from '../api';
 import { SearchBox } from '../components/SearchBox';
 import { PageShell } from '../components/Layout';
-import { buildHeroMeta } from '../lib/arena';
-import { fmtInt, fmtPercent } from '../lib/format';
-import { parsePatchContent, patchId, sortPatches } from '../lib/patches';
+import { buildHeroMeta, liveModeLabel, livePulse } from '../lib/arena';
+import { fmtInt, fmtMatches, fmtPercent } from '../lib/format';
+import { parsePatchContent, patchId, patchRawContent, sortPatches } from '../lib/patches';
 import { getRecent, type RecentEntry } from '../lib/recent';
 import { matchPath, navigate, playerPath } from '../lib/router';
-import type { Hero } from '../types';
+import type { ActiveMatch, Hero } from '../types';
 
 const DEMO_ACCOUNT_ID = 693993005;
 
@@ -90,6 +90,7 @@ export function HomePage() {
   const [recent] = useState<RecentEntry[]>(() => getRecent());
   const [patch, setPatch] = useState<DashboardPatch | null>(null);
   const [topHeroes, setTopHeroes] = useState<DashboardHero[]>([]);
+  const [liveMatches, setLiveMatches] = useState<ActiveMatch[]>([]);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -102,12 +103,20 @@ export function HomePage() {
         if (alive) setHeroes(list);
       })
       .catch(() => undefined);
-    Promise.allSettled([getPatches(), getHeroMetaStats()]).then(([patchesResult, metaResult]) => {
-      if (!alive) return;
+    Promise.allSettled([getPatches(), getHeroMetaStats(), getActiveMatches()]).then(
+      ([patchesResult, metaResult, liveResult]) => {
+        if (!alive) return;
+        if (liveResult.status === 'fulfilled') {
+          setLiveMatches(
+            [...liveResult.value]
+              .sort((a, b) => livePulse(b) - livePulse(a))
+              .slice(0, 3),
+          );
+        }
       if (patchesResult.status === 'fulfilled') {
         const latest = sortPatches(patchesResult.value)[0];
         if (latest) {
-          const parsed = parsePatchContent(latest.content_encoded);
+          const parsed = parsePatchContent(patchRawContent(latest));
           setPatch({
             id: patchId(latest),
             title: latest.title,
@@ -252,9 +261,30 @@ export function HomePage() {
         </div>
       </section>
 
-      {(recent.length > 0 || patch || topHeroes.length > 0) && (
+      {(recent.length > 0 || patch || topHeroes.length > 0 || liveMatches.length > 0) && (
         <section className="home-dash container" aria-label="Свежая сводка">
           <div className="home-dash__grid">
+            {liveMatches.length > 0 && (
+              <div className="panel home-dash__card">
+                <p className="panel__eyebrow">Сейчас в игре</p>
+                <strong className="home-dash__title">{fmtMatches(liveMatches.length)} на Арене</strong>
+                <div className="home-dash__links">
+                  {liveMatches.map((match) => (
+                    <a
+                      key={match.match_id}
+                      className="home-dash__link"
+                      href={`#${matchPath(match.match_id)}`}
+                    >
+                      <span>{liveModeLabel(match)}</span>
+                      <small>накал {livePulse(match)}</small>
+                    </a>
+                  ))}
+                </div>
+                <a className="home-dash__hint" href="#/live">
+                  Все живые матчи →
+                </a>
+              </div>
+            )}
             {recent.length > 0 && (
               <div className="panel home-dash__card">
                 <p className="panel__eyebrow">Вы недавно смотрели</p>

@@ -5,6 +5,7 @@ import {
   buildHeroMeta,
   buildRankDistribution,
   buildTierMeta,
+  buildWeekMovers,
   filterLiveMatches,
   liveMatchKind,
   liveModeLabel,
@@ -154,5 +155,29 @@ describe('Мета Арены', () => {
     const tiers = assignWinrateTiers(rows);
     expect(tiers.S.map((row) => row.heroId)).toEqual([1]);
     expect(tiers.C.map((row) => row.heroId)).toEqual([2]);
+  });
+
+  it('считает взлёты и падения героев по двум последним неделям', () => {
+    const movers = buildWeekMovers(
+      [
+        heroStats({ hero_id: 1, bucket: 100, wins: 50, losses: 50 }),
+        heroStats({ hero_id: 1, bucket: 200, wins: 70, losses: 30 }),
+        heroStats({ hero_id: 2, bucket: 100, wins: 60, losses: 40 }),
+        heroStats({ hero_id: 2, bucket: 200, wins: 40, losses: 60 }),
+        heroStats({ hero_id: 3, bucket: 100, wins: 10, losses: 0 }),
+        heroStats({ hero_id: 3, bucket: 200, wins: 10, losses: 0 }),
+        heroStats({ hero_id: 4, bucket: 200, wins: 90, losses: 10 }),
+      ],
+      2,
+      50,
+    );
+    expect(movers.weekStart).toBe(200);
+    expect(movers.prevStart).toBe(100);
+    expect(movers.risers[0]).toMatchObject({ heroId: 1 });
+    expect(movers.risers[0].delta).toBeCloseTo(0.2);
+    expect(movers.fallers[0]).toMatchObject({ heroId: 2 });
+    expect(movers.fallers[0].delta).toBeCloseTo(-0.2);
+    expect(movers.risers.map((row) => row.heroId)).not.toContain(3);
+    expect(buildWeekMovers([heroStats({ bucket: 100 })]).risers).toEqual([]);
   });
 });

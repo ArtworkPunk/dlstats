@@ -1,19 +1,31 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { ArrowLeft, ArrowUpRight, ChevronRight, RefreshCw, Search } from 'lucide-react';
-import { getPatches } from '../api';
-import { ErrorState, MoreTools, PageShell } from '../components/Layout';
+import { getPatches, loadHeroes } from '../api';
+import { ErrorState, MoreTools, PageHead, PageShell } from '../components/Layout';
 import { fmtInt } from '../lib/format';
+import { ITEM_CATALOG } from '../lib/items';
 import {
+  classifyPatchSubject,
+  filterParsedPatch,
   matchPatchSearch,
   parsePatchContent,
   patchId,
+  patchRawContent,
   sortPatches,
   type ParsedPatch,
+  type PatchKind,
   type PatchTone,
 } from '../lib/patches';
-import type { PatchNote } from '../types';
+import type { Hero, PatchNote } from '../types';
 
 type ToneFilter = 'all' | PatchTone;
+type KindFilter = 'all' | PatchKind;
+
+const KIND_FILTERS: { id: KindFilter; label: string }[] = [
+  { id: 'all', label: 'Все изменения' },
+  { id: 'hero', label: 'Герои' },
+  { id: 'item', label: 'Предметы' },
+];
 
 const TONE_FILTERS: { id: ToneFilter; label: string }[] = [
   { id: 'all', label: 'Все' },
@@ -67,15 +79,35 @@ interface PatchesPageProps {
 
 export function PatchesPage({ patchKey }: PatchesPageProps) {
   const [patches, setPatches] = useState<PatchNote[]>([]);
+  const [heroes, setHeroes] = useState<Hero[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [tone, setTone] = useState<ToneFilter>('all');
+  const [kind, setKind] = useState<KindFilter>('all');
   const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [patchKey]);
+
+  useEffect(() => {
+    let alive = true;
+    loadHeroes()
+      .then((list) => {
+        if (alive) setHeroes(list);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const heroNames = useMemo(() => new Set(heroes.map((hero) => hero.name.trim().toLowerCase())), [heroes]);
+  const itemNames = useMemo(
+    () => new Set(Object.values(ITEM_CATALOG).map((meta) => meta.n.trim().toLowerCase())),
+    [],
+  );
 
   useEffect(() => {
     let alive = true;
@@ -97,7 +129,7 @@ export function PatchesPage({ patchKey }: PatchesPageProps) {
   }, [refreshKey]);
 
   const parsedList = useMemo(
-    () => patches.map((patch) => ({ patch, parsed: parsePatchContent(patch.content_encoded), id: patchId(patch) })),
+    () => patches.map((patch) => ({ patch, parsed: parsePatchContent(patchRawContent(patch)), id: patchId(patch) })),
     [patches],
   );
 
@@ -105,14 +137,20 @@ export function PatchesPage({ patchKey }: PatchesPageProps) {
 
   const visible = useMemo(
     () =>
-      parsedList.filter(({ patch, parsed }) => {
-        if (!matchPatchSearch(patch, parsed, query)) return false;
-        if (tone === 'buff') return parsed.buffs > 0;
-        if (tone === 'nerf') return parsed.nerfs > 0;
-        if (tone === 'neutral') return parsed.neutral > 0;
-        return true;
-      }),
-    [parsedList, query, tone],
+      parsedList
+        .map((item) => ({
+          ...item,
+          parsed: filterParsedPatch(item.parsed, kind, heroNames, itemNames),
+        }))
+        .filter(({ patch, parsed }) => {
+          if (kind !== 'all' && parsed.changes.length === 0) return false;
+          if (!matchPatchSearch(patch, parsed, query)) return false;
+          if (tone === 'buff') return parsed.buffs > 0;
+          if (tone === 'nerf') return parsed.nerfs > 0;
+          if (tone === 'neutral') return parsed.neutral > 0;
+          return true;
+        }),
+    [parsedList, query, tone, kind, heroNames, itemNames],
   );
 
   if (patchKey) {
@@ -152,29 +190,22 @@ export function PatchesPage({ patchKey }: PatchesPageProps) {
 
     return (
       <PageShell>
-        <section className="arena-hero patches-hero">
-          <div className="container">
-            <div className="arena-hero__bar">
-              <a className="crumb" href="#/patches">
-                <ArrowLeft size={15} aria-hidden /> Все патчи
-              </a>
-              <span className="live-updated">Опубликовано {updated}</span>
-            </div>
-            <p className="eyebrow">
-              <span className="eyebrow__line" aria-hidden />
-              Патч Deadlock
-            </p>
-            <h1 className="patch-detail__title">{patch.title}</h1>
-            <div className="patch-detail__summary">
-              <ToneCounts parsed={parsed} />
-              <span className="patch-detail__total">{fmtInt(parsed.changes.length)} изменений</span>
-              <a className="link-btn" href={patch.link} target="_blank" rel="noreferrer">
-                Официальный пост <ArrowUpRight size={15} aria-hidden />
-              </a>
-            </div>
-            {parsed.changes.length > 0 && <ToneBar parsed={parsed} />}
+        <PageHead
+          className="patches-hero"
+          back={{ href: '#/patches', label: 'Все патчи' }}
+          eyebrow="Патч Deadlock"
+          title={<span className="patch-detail__title">{patch.title}</span>}
+          updated={`Опубликовано ${updated}`}
+        >
+          <div className="patch-detail__summary">
+            <ToneCounts parsed={parsed} />
+            <span className="patch-detail__total">{fmtInt(parsed.changes.length)} изменений</span>
+            <a className="link-btn" href={patch.link} target="_blank" rel="noreferrer">
+              Официальный пост <ArrowUpRight size={15} aria-hidden />
+            </a>
           </div>
-        </section>
+          {parsed.changes.length > 0 && <ToneBar parsed={parsed} />}
+        </PageHead>
 
         <div className="container page-container patches-content">
           {parsed.groups.length === 0 ? (
@@ -189,7 +220,13 @@ export function PatchesPage({ patchKey }: PatchesPageProps) {
                 <section className="panel patch-group" key={group.subject}>
                   <div className="panel__head">
                     <div>
-                      <p className="panel__eyebrow">Изменения</p>
+                      <p className="panel__eyebrow">
+                        Изменения
+                        {(() => {
+                          const groupKind = classifyPatchSubject(group.subject, heroNames, itemNames);
+                          return groupKind === 'hero' ? ' · герой' : groupKind === 'item' ? ' · предмет' : '';
+                        })()}
+                      </p>
                       <h3>{group.subject}</h3>
                     </div>
                     <ToneCounts parsed={{ ...parsed, buffs: group.buffs, nerfs: group.nerfs, neutral: group.neutral }} />
@@ -215,45 +252,45 @@ export function PatchesPage({ patchKey }: PatchesPageProps) {
 
   return (
     <PageShell>
-      <section className="arena-hero patches-hero">
-        <div className="container">
-          <div className="arena-hero__bar">
-            <a className="crumb" href="#/">
-              На главную
-            </a>
-            <div className="arena-hero__actions">
-              <span className="live-updated">{loading ? 'загружаем…' : `${fmtInt(patches.length)} патчей · Deadlock API`}</span>
-              <button
-                type="button"
-                className="btn btn--ghost btn--sm"
-                onClick={() => setRefreshKey((key) => key + 1)}
-                disabled={loading}
-              >
-                <RefreshCw size={14} className={loading ? 'spin' : ''} aria-hidden /> Обновить
-              </button>
-            </div>
-          </div>
-          <p className="eyebrow">
-            <span className="eyebrow__line" aria-hidden />
-            Патчи и обновления
-          </p>
-          <div className="arena-hero__title">
-            <div>
-              <h1>
-                Патчи <span>Deadlock</span>
-              </h1>
-              <p className="arena-hero__lead">
-                Все обновления игры в одной ленте: дата, число усилений и ослаблений и главная тема патча. Нажмите на
-                карточку, чтобы прочитать изменения по героям и предметам.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
+      <PageHead
+        className="patches-hero"
+        eyebrow="Патчи и обновления"
+        title={
+          <>
+            Патчи <span>Deadlock</span>
+          </>
+        }
+        lead="Все обновления игры в одной ленте: дата, число усилений и ослаблений и главная тема патча. Нажмите на карточку, чтобы прочитать изменения по героям и предметам."
+        updated={loading ? 'загружаем…' : `${fmtInt(patches.length)} патчей · Deadlock API`}
+        actions={
+          <button
+            type="button"
+            className="btn btn--ghost btn--sm"
+            onClick={() => setRefreshKey((key) => key + 1)}
+            disabled={loading}
+          >
+            <RefreshCw size={14} className={loading ? 'spin' : ''} aria-hidden /> Обновить
+          </button>
+        }
+      />
 
       <div className="container page-container patches-content">
         <div className="patches-toolbar">
-          <div className="arena-filters" role="tablist" aria-label="Фильтр по типу изменений">
+          <div className="arena-filters" role="tablist" aria-label="Что показывать в патчах">
+            {KIND_FILTERS.map((option) => (
+              <button
+                key={option.id}
+                type="button"
+                role="tab"
+                aria-selected={kind === option.id}
+                className={`arena-filter ${kind === option.id ? 'is-active' : ''}`}
+                onClick={() => setKind(option.id)}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+          <div className="arena-filters" role="tablist" aria-label="Фильтр по тональности изменений">
             {TONE_FILTERS.map((option) => (
               <button
                 key={option.id}

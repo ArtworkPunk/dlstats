@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Swords, Users } from 'lucide-react';
 import { getSteamProfiles } from '../../api';
 import { profileDisplayName, toPeopleRows } from '../../lib/account';
-import { fmtInt, fmtMatches, fmtPercent, initials, plural } from '../../lib/format';
+import { fmtInt, fmtMatches, fmtPercent, initials, plural, rankName } from '../../lib/format';
 import { playerPath } from '../../lib/router';
 import type { SteamProfile } from '../../types';
 import type { PlayerTabProps } from './shared';
@@ -11,7 +11,7 @@ import { EmptyInline } from './shared';
 type Relation = 'mates' | 'enemies';
 const VISIBLE_LIMIT = 50;
 
-export function SocialTab({ bundle }: PlayerTabProps) {
+export function SocialTab({ bundle, ranks }: PlayerTabProps) {
   const [relation, setRelation] = useState<Relation>('mates');
   const [profiles, setProfiles] = useState<Map<number, SteamProfile>>(new Map());
   const [loading, setLoading] = useState(false);
@@ -125,6 +125,9 @@ export function SocialTab({ bundle }: PlayerTabProps) {
                     <strong>{name}</strong>
                     <small>
                       {row.wins} W · {losses} L {isMates ? 'вместе' : 'против'}
+                      {profile?.last_team_avg_badge
+                        ? ` · ср. ранг ${rankName(profile.last_team_avg_badge, ranks)}`
+                        : ''}
                     </small>
                     <span className="person-card__bar" aria-hidden>
                       <i style={{ width: `${Math.round(row.winrate * 100)}%` }} />

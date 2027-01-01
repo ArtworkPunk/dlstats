@@ -1263,3 +1263,65 @@ img {
     padding: 40px 20px;
   }
 }
+
+/* ---------- Темы оформления и переключатель ---------- */
+
+:root[data-theme='emerald'] {
+  --brass: #55b98a;
+  --brass-bright: #b4f0d0;
+  --brass-dim: rgba(85, 185, 138, 0.14);
+}
+
+:root[data-theme='crimson'] {
+  --brass: #d76a5a;
+  --brass-bright: #ffb3a6;
+  --brass-dim: rgba(215, 106, 90, 0.14);
+}
+
+:root[data-theme='sapphire'] {
+  --brass: #5b9fe0;
+  --brass-bright: #b3d8ff;
+  --brass-dim: rgba(91, 159, 224, 0.14);
+}
+
+.theme-switch {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 8px;
+}
+
+.theme-switch small {
+  margin-right: 4px;
+  color: var(--dim);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.theme-switch__btn {
+  padding: 3px 9px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  transition:
+    border-color 0.16s ease,
+    color 0.16s ease,
+    background 0.16s ease;
+}
+
+.theme-switch__btn:hover {
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+
+.theme-switch__btn.is-active {
+  border-color: var(--brass);
+  background: var(--brass-dim);
+  color: var(--brass-bright);
+}

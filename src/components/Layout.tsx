@@ -1,6 +1,7 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { SearchBox } from './SearchBox';
+import { getTheme, setTheme, THEMES } from '../lib/theme';
 
 export function Brand({ compact = false }: { compact?: boolean }) {
   return (
@@ -86,9 +87,91 @@ export function SiteFooter() {
           <span>DLSTATS / 2026</span>
           <span className="site-footer__rule" aria-hidden />
           <span>Сделано для тех, кто считает каждую душу</span>
+          <ThemeSwitcher />
         </div>
       </div>
     </footer>
+  );
+}
+
+function ThemeSwitcher() {
+  const [theme, setLocalTheme] = useState(getTheme);
+  return (
+    <span className="theme-switch" role="group" aria-label="Тема оформления">
+      <small>Тема</small>
+      {THEMES.map((option) => (
+        <button
+          key={option.id}
+          type="button"
+          className={`theme-switch__btn ${theme === option.id ? 'is-active' : ''}`}
+          aria-pressed={theme === option.id}
+          title={option.hint}
+          onClick={() => {
+            setTheme(option.id);
+            setLocalTheme(option.id);
+          }}
+        >
+          {option.label}
+        </button>
+      ))}
+    </span>
+  );
+}
+
+export interface PageHeadProps {
+  eyebrow: ReactNode;
+  title: ReactNode;
+  lead?: ReactNode;
+  className?: string;
+  back?: { href: string; label: string } | null;
+  updated?: ReactNode;
+  actions?: ReactNode;
+  kpi?: ReactNode;
+  children?: ReactNode;
+}
+
+/** Единый заголовок страницы: метка раздела, крупный заголовок, лид, чип назад и действия справа. */
+export function PageHead({
+  eyebrow,
+  title,
+  lead,
+  className = '',
+  back = { href: '#/', label: 'На главную' },
+  updated,
+  actions,
+  kpi,
+  children,
+}: PageHeadProps) {
+  return (
+    <section className={`arena-hero ${className}`.trim()}>
+      <div className="container">
+        <div className="arena-hero__bar">
+          {back ? (
+            <a className="crumb" href={back.href}>
+              {back.label}
+            </a>
+          ) : (
+            <span />
+          )}
+          <div className="arena-hero__actions">
+            {updated && <span className="live-updated">{updated}</span>}
+            {actions}
+          </div>
+        </div>
+        <p className="eyebrow">
+          <span className="eyebrow__line" aria-hidden />
+          {eyebrow}
+        </p>
+        <div className="arena-hero__title">
+          <div>
+            <h1>{title}</h1>
+            {lead && <p className="arena-hero__lead">{lead}</p>}
+          </div>
+          {kpi}
+        </div>
+        {children}
+      </div>
+    </section>
   );
 }
 

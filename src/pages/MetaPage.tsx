@@ -3,12 +3,13 @@ import { ChevronDown, RefreshCw } from 'lucide-react';
 import {
   getHeroBadgeStats,
   getHeroMetaStats,
+  getHeroWeeklyStats,
   getItemStats,
   getRankDistribution,
   loadHeroes,
   loadRanks,
 } from '../api';
-import { ErrorState, MoreTools, PageShell } from '../components/Layout';
+import { ErrorState, MoreTools, PageHead, PageShell } from '../components/Layout';
 import { HeroAvatar } from '../components/MatchBits';
 import {
   META_RANK_FILTERS,
@@ -17,12 +18,14 @@ import {
   buildHeroMeta,
   buildRankDistribution,
   buildTierMeta,
+  buildWeekMovers,
   type HeroMetaRow,
   type MetaRankTier,
   type TierLetter,
+  type WeekMovers,
 } from '../lib/arena';
 import { buildItemMeta, type MetaItemRow } from '../lib/items';
-import { fmtCompact, fmtDecimal, fmtInt, fmtKda, fmtMatches, fmtPercent } from '../lib/format';
+import { fmtCompact, fmtDate, fmtDecimal, fmtInt, fmtKda, fmtMatches, fmtPercent } from '../lib/format';
 import type { AnalyticsHeroStats, Hero, Rank } from '../types';
 
 type SortKey = 'winrate' | 'pickrate' | 'kda' | 'damage';
@@ -69,6 +72,7 @@ export function MetaPage() {
   const [badgeLoading, setBadgeLoading] = useState(false);
   const [badgeError, setBadgeError] = useState<string | null>(null);
   const [itemRows, setItemRows] = useState<MetaItemRow[]>([]);
+  const [movers, setMovers] = useState<WeekMovers | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [loadedAt, setLoadedAt] = useState(0);
@@ -129,6 +133,20 @@ export function MetaPage() {
 
   useEffect(() => {
     let alive = true;
+    getHeroWeeklyStats()
+      .then((list) => {
+        if (alive) setMovers(buildWeekMovers(list));
+      })
+      .catch(() => {
+        // Панель динамики необязательна: без неё мета остаётся рабочей.
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let alive = true;
     getItemStats()
       .then((list) => {
         if (alive) setItemRows(buildItemMeta(list));
@@ -163,64 +181,51 @@ export function MetaPage() {
 
   return (
     <PageShell>
-      <section className="arena-hero meta-hero">
-        <div className="container">
-          <div className="arena-hero__bar">
-            <a className="crumb" href="#/">
-              На главную
-            </a>
-            <div className="arena-hero__actions">
-              <span className="live-updated">{loadedAt ? 'данные Deadlock API' : 'загружаем…'}</span>
-              <button
-                type="button"
-                className="btn btn--ghost btn--sm"
-                onClick={() => setRefreshKey((key) => key + 1)}
-                disabled={loading}
-              >
-                <RefreshCw size={14} className={loading ? 'spin' : ''} aria-hidden /> Обновить
-              </button>
-            </div>
-          </div>
-
-          <p className="eyebrow">
-            <span className="eyebrow__line" aria-hidden />
-            Мета Арены · глобальная статистика
-          </p>
-          <div className="arena-hero__title">
+      <PageHead
+        className="meta-hero"
+        eyebrow="Мета Арены · глобальная статистика"
+        title={
+          <>
+            Мета <span>Арены</span>
+          </>
+        }
+        lead="Винрейт и популярность всех героев Deadlock плюс то, как игроки распределены по рейтинговым рангам. Один срез — чтобы понять, кто сейчас тащит, а кто ждёт патча."
+        updated={loadedAt ? 'данные Deadlock API' : 'загружаем…'}
+        actions={
+          <button
+            type="button"
+            className="btn btn--ghost btn--sm"
+            onClick={() => setRefreshKey((key) => key + 1)}
+            disabled={loading}
+          >
+            <RefreshCw size={14} className={loading ? 'spin' : ''} aria-hidden /> Обновить
+          </button>
+        }
+        kpi={
+          <dl className="arena-kpi">
             <div>
-              <h1>
-                Мета <span>Арены</span>
-              </h1>
-              <p className="arena-hero__lead">
-                Винрейт и популярность всех героев Deadlock плюс то, как игроки распределены по рейтинговым рангам. Один
-                срез — чтобы понять, кто сейчас тащит, а кто ждёт патча.
-              </p>
+              <dt>Матчей в выборке</dt>
+              <dd>{fmtInt(totalMatches)}</dd>
             </div>
-            <dl className="arena-kpi">
-              <div>
-                <dt>Матчей в выборке</dt>
-                <dd>{fmtInt(totalMatches)}</dd>
-              </div>
-              <div>
-                <dt>Игроков с рангом</dt>
-                <dd>{fmtInt(totalPlayers)}</dd>
-              </div>
-              <div>
-                <dt>Лидер по винрейту</dt>
-                <dd className="arena-kpi__text">
-                  {heroLabel(topWin)} · {topWin ? fmtPercent(topWin.winrate, 1) : '—'}
-                </dd>
-              </div>
-              <div>
-                <dt>Чаще всех пикают</dt>
-                <dd className="arena-kpi__text">
-                  {heroLabel(topPick)} · {topPick ? fmtPercent(topPick.pickrate, 1) : '—'}
-                </dd>
-              </div>
-            </dl>
-          </div>
-        </div>
-      </section>
+            <div>
+              <dt>Игроков с рангом</dt>
+              <dd>{fmtInt(totalPlayers)}</dd>
+            </div>
+            <div>
+              <dt>Лидер по винрейту</dt>
+              <dd className="arena-kpi__text">
+                {heroLabel(topWin)} · {topWin ? fmtPercent(topWin.winrate, 1) : '—'}
+              </dd>
+            </div>
+            <div>
+              <dt>Чаще всех пикают</dt>
+              <dd className="arena-kpi__text">
+                {heroLabel(topPick)} · {topPick ? fmtPercent(topPick.pickrate, 1) : '—'}
+              </dd>
+            </div>
+          </dl>
+        }
+      />
 
       <div className="container page-container meta-content">
         {loading && rows.length === 0 ? (
@@ -336,6 +341,54 @@ export function MetaPage() {
                           </li>
                         ))}
                         {tiers[letter].length === 0 && <li className="meta-tier__empty">Нет героев</li>}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {movers && (movers.risers.length > 0 || movers.fallers.length > 0) && (
+              <section className="panel meta-panel">
+                <div className="panel__head">
+                  <div>
+                    <p className="panel__eyebrow">Динамика за неделю</p>
+                    <h3>Кто на подъёме, а кто просел</h3>
+                  </div>
+                  <span className="panel__stamp">
+                    {movers.prevStart && movers.weekStart
+                      ? `${fmtDate(movers.prevStart)} → ${fmtDate(movers.weekStart)}`
+                      : 'analytics / hero-stats'}
+                  </span>
+                </div>
+                <p className="panel__note">
+                  Разница винрейта между последней полной неделей и предыдущей. В расчёт попадают герои с не менее 1000
+                  решённых матчей в каждой из двух недель.
+                </p>
+                <div className="meta-movers">
+                  {[
+                    { key: 'risers', title: 'На подъёме', rows: movers.risers },
+                    { key: 'fallers', title: 'Просели', rows: movers.fallers },
+                  ].map((column) => (
+                    <div className={`meta-mover-col meta-mover-col--${column.key}`} key={column.key}>
+                      <h4>{column.title}</h4>
+                      <ul>
+                        {column.rows.map((row) => (
+                          <li key={row.heroId}>
+                            <HeroAvatar hero={heroMap.get(row.heroId)} heroId={row.heroId} size="sm" />
+                            <span className="meta-mover__name">
+                              <strong>{heroMap.get(row.heroId)?.name ?? `Герой #${row.heroId}`}</strong>
+                              <small>
+                                {fmtPercent(row.prevWinrate, 1)} → {fmtPercent(row.winrate, 1)}
+                              </small>
+                            </span>
+                            <strong className={row.delta >= 0 ? 'is-positive' : 'is-negative'}>
+                              {row.delta >= 0 ? '+' : '−'}
+                              {fmtDecimal(Math.abs(row.delta) * 100, 1)}%
+                            </strong>
+                          </li>
+                        ))}
+                        {column.rows.length === 0 && <li className="meta-tier__empty">Нет данных</li>}
                       </ul>
                     </div>
                   ))}

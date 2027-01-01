@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ChevronRight, Flame, RefreshCw, Users } from 'lucide-react';
 import { getActiveMatches, getLiveUrls, loadHeroes } from '../api';
-import { ErrorState, MoreTools, PageShell } from '../components/Layout';
+import { ErrorState, MoreTools, PageHead, PageShell } from '../components/Layout';
 import { HeroAvatar } from '../components/MatchBits';
 import { TEAM_NAMES } from '../lib/account';
 import {
@@ -111,63 +111,48 @@ export function LiveArenaPage() {
 
   return (
     <PageShell>
-      <section className="arena-hero">
-        <div className="container">
-          <div className="arena-hero__bar">
-            <a className="crumb" href="#/">
-              На главную
-            </a>
-            <div className="arena-hero__actions">
-              <span className="live-updated">
-                {loadedAt ? `обновлено ${fmtRelativeTime(loadedAt)} · автообновление каждые 15 с` : 'автообновление каждые 15 с'}
-              </span>
-              <button
-                type="button"
-                className="btn btn--ghost btn--sm"
-                onClick={() => setRefreshKey((key) => key + 1)}
-                disabled={loading}
-              >
-                <RefreshCw size={14} className={loading ? 'spin' : ''} aria-hidden /> Обновить
-              </button>
-            </div>
-          </div>
-
-          <p className="eyebrow">
-            <span className="eyebrow__line" aria-hidden />
-            Пульс Арены · живые матчи Deadlock
-          </p>
-          <div className="arena-hero__title">
+      <PageHead
+        eyebrow="Пульс Арены · живые матчи Deadlock"
+        title={
+          <>
+            Сейчас <span>в игре</span>
+          </>
+        }
+        lead={`${fmtMatches(matches.length)} прямо сейчас. Накал — наша метрика: 100, когда команды идут душа в душу, и падает, когда одна сторона уходит в отрыв. Это данные вкладки Watch из игры: видеотрансляции в браузере Deadlock API не отдаёт, поэтому «Смотреть» здесь — только переход к матчу. Обновляется автоматически.`}
+        updated={
+          loadedAt ? `обновлено ${fmtRelativeTime(loadedAt)} · автообновление каждые 15 с` : 'автообновление каждые 15 с'
+        }
+        actions={
+          <button
+            type="button"
+            className="btn btn--ghost btn--sm"
+            onClick={() => setRefreshKey((key) => key + 1)}
+            disabled={loading}
+          >
+            <RefreshCw size={14} className={loading ? 'spin' : ''} aria-hidden /> Обновить
+          </button>
+        }
+        kpi={
+          <dl className="arena-kpi">
             <div>
-              <h1>
-                Сейчас <span>в игре</span>
-              </h1>
-              <p className="arena-hero__lead">
-                {fmtMatches(matches.length)} прямо сейчас. Накал — наша метрика: 100, когда команды идут душа в душу, и
-                падает, когда одна сторона уходит в отрыв. Это данные вкладки Watch из игры: видеотрансляции в браузере
-                Deadlock API не отдаёт, поэтому «Смотреть» здесь — только переход к матчу. Обновляется автоматически.
-              </p>
+              <dt>Матчей в игре</dt>
+              <dd>{fmtInt(matches.length)}</dd>
             </div>
-            <dl className="arena-kpi">
-              <div>
-                <dt>Матчей в игре</dt>
-                <dd>{fmtInt(matches.length)}</dd>
-              </div>
-              <div>
-                <dt>Live-URL для парсеров</dt>
-                <dd>{fmtInt(liveUrlsCount)}</dd>
-              </div>
-              <div>
-                <dt>Зрителей сейчас</dt>
-                <dd>{fmtInt(totalSpectators)}</dd>
-              </div>
-              <div>
-                <dt>Средний накал</dt>
-                <dd>{averagePulse}</dd>
-              </div>
-            </dl>
-          </div>
-        </div>
-      </section>
+            <div>
+              <dt>Live-URL для парсеров</dt>
+              <dd>{fmtInt(liveUrlsCount)}</dd>
+            </div>
+            <div>
+              <dt>Зрителей сейчас</dt>
+              <dd>{fmtInt(totalSpectators)}</dd>
+            </div>
+            <div>
+              <dt>Средний накал</dt>
+              <dd>{averagePulse}</dd>
+            </div>
+          </dl>
+        }
+      />
 
       <div className="container page-container arena-content">
         <div className="arena-toolbar">

@@ -2289,3 +2289,163 @@ button.item-tree__ref:hover {
   gap: 6px;
   margin-left: auto;
 }
+
+/* ---------- Панель динамики героев ---------- */
+
+.meta-movers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.meta-mover-col h4 {
+  margin: 0 0 10px;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.meta-mover-col--risers h4 {
+  color: var(--win);
+}
+
+.meta-mover-col--fallers h4 {
+  color: var(--loss);
+}
+
+.meta-mover-col ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.meta-mover-col li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel-2);
+}
+
+.meta-mover__name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.meta-mover__name strong {
+  font-size: 13.5px;
+  color: var(--ink);
+}
+
+.meta-mover__name small {
+  font-size: 11.5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.meta-mover-col li > strong {
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ---------- Что покупают на герое ---------- */
+
+.hero-items-panel {
+  margin-top: 22px;
+}
+
+.hero-items-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.hero-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel-2);
+}
+
+.hero-item__rank {
+  font-family: var(--font-display);
+  font-size: 11px;
+  color: var(--dim);
+  width: 20px;
+  flex: 0 0 auto;
+}
+
+.hero-item__art {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  border: 1px solid var(--line-strong);
+  background: var(--panel);
+  overflow: hidden;
+  flex: 0 0 auto;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.hero-item__art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.hero-item--weapon .hero-item__art { border-color: rgba(224, 101, 70, 0.5); }
+.hero-item--spirit .hero-item__art { border-color: rgba(156, 139, 230, 0.5); }
+.hero-item--vitality .hero-item__art { border-color: rgba(88, 184, 160, 0.5); }
+
+.hero-item__main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.hero-item__main strong {
+  font-size: 13px;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hero-item__main small {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.hero-item > strong {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@media (max-width: 860px) {
+  .hero-items-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .meta-movers {
+    grid-template-columns: 1fr;
+  }
+}

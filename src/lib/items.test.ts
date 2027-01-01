@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  buildHeroItemUsage,
   buildItemMeta,
   buildUpgradeTree,
   filterShopItems,
@@ -85,6 +86,21 @@ describe('items catalog', () => {
     );
     expect(meta.map((row) => row.id)).toEqual([2, 1]);
     expect(meta[0].winrate).toBeCloseTo(0.7);
+  });
+
+  it('собирает топ предметов героя по числу матчей без не-магазинных', () => {
+    const usage = buildHeroItemUsage(
+      [
+        { item_id: 1, bucket: 1, wins: 60, losses: 40, matches: 100, players: 10, avg_buy_time_s: 1, avg_sell_time_s: 0, avg_buy_time_relative: 20, sold: 0 },
+        { item_id: 2, bucket: 1, wins: 210, losses: 90, matches: 300, players: 10, avg_buy_time_s: 1, avg_sell_time_s: 0, avg_buy_time_relative: 30, sold: 0 },
+        { item_id: 3, bucket: 1, wins: 90, losses: 10, matches: 1000, players: 10, avg_buy_time_s: 1, avg_sell_time_s: 0, avg_buy_time_relative: 20, sold: 0 },
+      ],
+      catalog,
+      5,
+    );
+    expect(usage.map((row) => row.id)).toEqual([2, 1]);
+    expect(usage[0].winrate).toBeCloseTo(0.7);
+    expect(usage[0].avgBuyRelative).toBe(30);
   });
 });
 

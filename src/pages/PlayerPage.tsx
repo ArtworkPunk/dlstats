@@ -434,6 +434,7 @@ export function PlayerPage({ accountId, initialTab }: PlayerPageProps) {
             onShowAllHeroes={() => changeTab('heroes')}
             onShowAllMatches={() => changeTab('matches')}
             onShowHeroMatches={(heroId) => changeTab('matches', { heroId, nonce: Date.now() })}
+            onShowSocial={() => changeTab('social')}
           />
         )}
         {tab === 'dossier' && <DossierTab bundle={bundle} heroMap={heroMap} ranks={ranks} />}

@@ -1,5 +1,6 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, Crosshair, Flame, Skull, Swords, TrendingUp, Wallet } from 'lucide-react';
+import { getSteamProfiles } from '../../api';
 import { LineChart } from '../../components/LineChart';
 import { CompactMatchRow, HeroAvatar } from '../../components/MatchBits';
 import {
@@ -10,11 +11,15 @@ import {
   kdaRatio,
   lastDaysActivity,
   outcomeKind,
+  profileDisplayName,
   recentForm,
   sortByNewest,
   summarizeMatches,
+  toPeopleRows,
   type OutcomeKind,
 } from '../../lib/account';
+import { playerPath } from '../../lib/router';
+import type { SteamProfile } from '../../types';
 import {
   fmtCompact,
   fmtDate,
@@ -25,6 +30,7 @@ import {
   fmtMatches,
   fmtPercent,
   fmtSigned,
+  initials,
   plural,
 } from '../../lib/format';
 import type { PlayerTabProps } from './shared';
@@ -34,6 +40,7 @@ interface OverviewTabProps extends PlayerTabProps {
   onShowAllHeroes: () => void;
   onShowAllMatches: () => void;
   onShowHeroMatches: (heroId: number) => void;
+  onShowSocial: () => void;
 }
 
 const FORM_LABEL: Record<OutcomeKind, string> = { win: 'W', loss: 'L', neutral: '–' };
@@ -44,7 +51,9 @@ export function OverviewTab({
   onShowAllHeroes,
   onShowAllMatches,
   onShowHeroMatches,
+  onShowSocial,
 }: OverviewTabProps) {
+  const [socialProfiles, setSocialProfiles] = useState<Map<number, SteamProfile>>(new Map());
   const history = useMemo(() => sortByNewest(bundle.history), [bundle.history]);
   const summary = useMemo(() => summarizeMatches(history), [history]);
   const streak = useMemo(() => currentStreak(history), [history]);
@@ -55,6 +64,25 @@ export function OverviewTab({
   const trail = useMemo(() => history.slice(0, 12), [history]);
   const week = useMemo(() => lastDaysActivity(history, 7), [history]);
   const weeks = useMemo(() => activityWeeks(history, 12), [history]);
+  const topMates = useMemo(() => toPeopleRows(bundle.mates).slice(0, 3), [bundle.mates]);
+  const topEnemies = useMemo(() => toPeopleRows(bundle.enemies).slice(0, 3), [bundle.enemies]);
+  const socialIdsKey = useMemo(
+    () => [...topMates, ...topEnemies].map((row) => row.accountId).join(','),
+    [topMates, topEnemies],
+  );
+
+  useEffect(() => {
+    if (!socialIdsKey) return;
+    let alive = true;
+    getSteamProfiles(socialIdsKey.split(',').map(Number))
+      .then((list) => {
+        if (alive) setSocialProfiles(new Map(list.map((profile) => [profile.account_id, profile])));
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [socialIdsKey]);
 
   if (!history.length) {
     return (
@@ -417,6 +445,59 @@ export function OverviewTab({
           </div>
         </section>
       </div>
+
+      {(topMates.length > 0 || topEnemies.length > 0) && (
+        <div className="overview-grid overview-grid--social">
+          {[
+            { key: 'mates', eyebrow: 'Напарники', title: 'Чаще всего в команде', rows: topMates },
+            { key: 'enemies', eyebrow: 'Соперники', title: 'Чаще всего против', rows: topEnemies },
+          ].map((block) => (
+            <section className="panel social-mini-panel" key={block.key}>
+              <div className="panel__head">
+                <div>
+                  <p className="panel__eyebrow">{block.eyebrow}</p>
+                  <h3>{block.title}</h3>
+                </div>
+                <button type="button" className="link-btn" onClick={onShowSocial}>
+                  Все <ArrowRight size={15} aria-hidden />
+                </button>
+              </div>
+              {block.rows.length === 0 ? (
+                <EmptyInline>Нет данных о совместных матчах.</EmptyInline>
+              ) : (
+                <div className="social-mini-list">
+                  {block.rows.map((row) => {
+                    const profile = socialProfiles.get(row.accountId);
+                    const name = profileDisplayName(profile, row.accountId);
+                    const avatar = profile?.avatarmedium || profile?.avatar;
+                    return (
+                      <a key={row.accountId} className="social-mini" href={`#${playerPath(row.accountId)}`}>
+                        {avatar ? (
+                          <img className="social-mini__avatar" src={avatar} alt="" loading="lazy" referrerPolicy="no-referrer" />
+                        ) : (
+                          <span className="social-mini__avatar social-mini__avatar--fallback">
+                            {initials(name)}
+                          </span>
+                        )}
+                        <span className="social-mini__main">
+                          <strong>{name}</strong>
+                          <small>
+                            {fmtInt(row.matches)} {plural(row.matches, ['матч', 'матча', 'матчей'])} ·{' '}
+                            {fmtPercent(row.winrate)} винрейт
+                          </small>
+                        </span>
+                        <strong className={row.winrate >= 0.5 ? 'is-positive' : 'is-negative'}>
+                          {fmtInt(row.wins)} W
+                        </strong>
+                      </a>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

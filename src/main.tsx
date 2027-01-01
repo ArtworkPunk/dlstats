@@ -6,6 +6,9 @@ import '@fontsource/ruslan-display';
 import '@fontsource-variable/playfair-display/wght-italic.css';
 import './styles.css';
 import App from './App';
+import { initTheme } from './lib/theme';
+
+initTheme();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

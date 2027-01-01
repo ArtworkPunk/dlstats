@@ -328,9 +328,21 @@ export function MatchPage({ matchId, playerId }: MatchPageProps) {
       <section className="match-hero">
         <div className="container">
           <div className="match-hero__bar">
-            <a className="crumb" href={backHref}>
-              <ArrowLeft size={15} aria-hidden /> {playerId ? 'К досье игрока' : 'На главную'}
-            </a>
+            <nav className="breadcrumbs" aria-label="Навигация по странице">
+              <a className="crumb" href="#/">
+                <ArrowLeft size={15} aria-hidden /> Главная
+              </a>
+              {playerId != null && (
+                <>
+                  <i aria-hidden>/</i>
+                  <a className="crumb" href={`#${playerPath(playerId)}`}>
+                    {profileDisplayName(profiles.get(playerId), playerId)}
+                  </a>
+                </>
+              )}
+              <i aria-hidden>/</i>
+              <span className="breadcrumbs__current">Матч #{matchId}</span>
+            </nav>
             <button
               type="button"
               className="btn btn--ghost btn--sm"

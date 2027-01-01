@@ -130,6 +130,44 @@ export function buildItemMeta(
   return rows.sort((a, b) => b.winrate - a.winrate || b.matches - a.matches);
 }
 
+export interface HeroItemUsage {
+  id: number;
+  name: string;
+  slot: string;
+  tier: number;
+  cost: number;
+  image: string;
+  winrate: number;
+  matches: number;
+  avgBuyRelative: number;
+}
+
+/** Что чаще всего покупают на герое: только магазинные предметы, по числу матчей. */
+export function buildHeroItemUsage(
+  stats: ItemStat[],
+  catalog: ItemCatalog = ITEM_CATALOG,
+  limit = 12,
+): HeroItemUsage[] {
+  const rows: HeroItemUsage[] = [];
+  for (const stat of stats) {
+    if ((stat.matches ?? 0) <= 0) continue;
+    const meta = catalog[String(stat.item_id)];
+    if (!meta || meta.sh !== 1) continue;
+    rows.push({
+      id: stat.item_id,
+      name: meta.n,
+      slot: meta.s,
+      tier: meta.t,
+      cost: meta.c,
+      image: meta.i,
+      winrate: (stat.wins ?? 0) / stat.matches,
+      matches: stat.matches,
+      avgBuyRelative: stat.avg_buy_time_relative ?? 0,
+    });
+  }
+  return rows.sort((a, b) => b.matches - a.matches || b.winrate - a.winrate).slice(0, limit);
+}
+
 export interface UpgradeRef {
   id: number;
   name: string;

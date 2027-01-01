@@ -3,12 +3,13 @@ import { Check, Copy, Crown, RefreshCw } from 'lucide-react';
 import {
   getHeroBuild,
   getHeroBuildStats,
+  getHeroItemStats,
   getSteamProfiles,
   loadHeroes,
   loadRanks,
   searchHeroBuilds,
 } from '../api';
-import { MoreTools, PageShell } from '../components/Layout';
+import { MoreTools, PageHead, PageShell } from '../components/Layout';
 import { HeroAvatar } from '../components/MatchBits';
 import {
   buildCategoryLabel,
@@ -18,8 +19,8 @@ import {
   rankHighTierBuilds,
   type RankedBuild,
 } from '../lib/builds';
-import { fmtDate, fmtInt, fmtPercent, rankName } from '../lib/format';
-import { ITEMS } from '../lib/items';
+import { fmtDate, fmtDecimal, fmtInt, fmtPercent, rankName } from '../lib/format';
+import { buildHeroItemUsage, ITEM_CATALOG, ITEMS, SLOT_LABELS, type HeroItemUsage } from '../lib/items';
 import type { BuildSearchResult, Hero, Rank, SteamProfile } from '../types';
 
 interface LoadedBuild {
@@ -200,6 +201,8 @@ export function BuildsPage() {
   const [fallback, setFallback] = useState(false);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [profiles, setProfiles] = useState<Map<number, SteamProfile>>(new Map());
+  const [heroItems, setHeroItems] = useState<HeroItemUsage[]>([]);
+  const [heroItemsFailed, setHeroItemsFailed] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
@@ -284,6 +287,23 @@ export function BuildsPage() {
     };
   }, [heroId, refreshKey, rankTier]);
 
+  useEffect(() => {
+    if (heroId == null) return;
+    let alive = true;
+    setHeroItems([]);
+    setHeroItemsFailed(false);
+    getHeroItemStats(heroId)
+      .then((list) => {
+        if (alive) setHeroItems(buildHeroItemUsage(list, ITEM_CATALOG, 12));
+      })
+      .catch(() => {
+        if (alive) setHeroItemsFailed(true);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [heroId]);
+
   const heroMap = useMemo(() => new Map(heroes.map((hero) => [hero.id, hero])), [heroes]);
   const selectedHero = heroId != null ? heroMap.get(heroId) : undefined;
   const visibleHeroes = useMemo(() => {
@@ -312,31 +332,16 @@ export function BuildsPage() {
 
   return (
     <PageShell>
-      <section className="arena-hero">
-        <div className="container">
-          <div className="arena-hero__bar">
-            <a className="crumb" href="#/">
-              На главную
-            </a>
-            <span className="live-updated">Сборки хай-тир игроков (Фантом+) · Deadlock API</span>
-          </div>
-          <p className="eyebrow">
-            <span className="eyebrow__line" aria-hidden />
-            Что собирают сильные игроки
-          </p>
-          <div className="arena-hero__title">
-            <div>
-              <h1>
-                Сбор<span>ки</span>
-              </h1>
-              <p className="arena-hero__lead">
-                Выберите героя и посмотрите сборки, с которыми играют в высоких рангах: винрейт, число матчей, порядок
-                предметов по блокам. Если у героя пока нет статистики хай-тира, покажем популярные публичные сборки.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
+      <PageHead
+        eyebrow="Что собирают сильные игроки"
+        title={
+          <>
+            Сбор<span>ки</span>
+          </>
+        }
+        lead="Выберите героя и посмотрите сборки, с которыми играют в высоких рангах: винрейт, число матчей, порядок предметов по блокам. Если у героя пока нет статистики хай-тира, покажем популярные публичные сборки."
+        updated="Сборки хай-тир игроков (Фантом+) · Deadlock API"
+      />
 
       <div className="container page-container builds-content">
         <section className="panel builds-picker">
@@ -508,6 +513,39 @@ export function BuildsPage() {
             )}
           </section>
         </div>
+
+        <section className="panel hero-items-panel" aria-label="Что покупают на герое">
+          <div className="panel__head">
+            <div>
+              <p className="panel__eyebrow">Статистика покупок · {selectedHero?.name ?? 'Герой'}</p>
+              <h3>Что чаще всего покупают на этом герое</h3>
+            </div>
+            <span className="panel__stamp">analytics / item-stats · bucket=hero</span>
+          </div>
+          {heroItemsFailed ? (
+            <p className="panel__note">Статистика покупок по герою временно недоступна — попробуйте обновить позже.</p>
+          ) : heroItems.length === 0 ? (
+            <p className="panel__note">{heroId == null ? 'Выберите героя.' : 'Загружаем популярные предметы героя…'}</p>
+          ) : (
+            <div className="hero-items-grid">
+              {heroItems.map((item, index) => (
+                <div className={`hero-item hero-item--${item.slot}`} key={item.id} title={`${item.name} · ${SLOT_LABELS[item.slot] ?? item.slot}`}>
+                  <span className="hero-item__rank">{String(index + 1).padStart(2, '0')}</span>
+                  <span className="hero-item__art">
+                    {item.image ? <img src={item.image} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <i>{item.name.slice(0, 1)}</i>}
+                  </span>
+                  <span className="hero-item__main">
+                    <strong>{item.name}</strong>
+                    <small>
+                      {fmtInt(item.matches)} матчей · покупка на {fmtDecimal(item.avgBuyRelative)}% матча
+                    </small>
+                  </span>
+                  <strong className={item.winrate >= 0.5 ? 'is-positive' : 'is-negative'}>{fmtPercent(item.winrate, 1)}</strong>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
       </div>
       <MoreTools current="#/builds" />
     </PageShell>

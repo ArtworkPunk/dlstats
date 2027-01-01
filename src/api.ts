@@ -11,6 +11,7 @@ import type {
   MapMeta,
   PatchNote,
   MatchMetadata,
+  MatchSnapshot,
   MateStats,
   PlayerBundle,
   PlayerMatch,
@@ -327,11 +328,65 @@ export function getRankDistribution(): Promise<RankDistributionEntry[]> {
 let patchesPromise: Promise<PatchNote[]> | null = null;
 
 export function getPatches(): Promise<PatchNote[]> {
-  patchesPromise ??= request<PatchNote[]>('/v1/patches', 30000).catch((error) => {
+  patchesPromise ??= request<PatchNote[]>('/v2/patches', 30000).catch((error) => {
     patchesPromise = null;
     throw error;
   });
   return patchesPromise;
+}
+
+/* ---------- Лёгкие метаданные матчей для истории ---------- */
+
+const snapshotCache = new Map<number, MatchSnapshot>();
+
+export async function getMatchSnapshots(matchIds: number[]): Promise<MatchSnapshot[]> {
+  const missing = [...new Set(matchIds)].filter(
+    (id) => Number.isFinite(id) && id > 0 && !snapshotCache.has(id),
+  );
+  if (!missing.length) return matchIds.map((id) => snapshotCache.get(id)).filter((item): item is MatchSnapshot => Boolean(item));
+  const collected: MatchSnapshot[] = [];
+  for (let index = 0; index < missing.length; index += 10) {
+    const chunk = missing.slice(index, index + 10);
+    const params = new URLSearchParams({
+      match_ids: chunk.join(','),
+      include_info: 'true',
+      include_player_items: 'true',
+      limit: String(chunk.length),
+    });
+    const list = await request<MatchSnapshot[]>(`/v1/matches/metadata?${params}`, 45000);
+    for (const item of list) snapshotCache.set(item.match_id, item);
+    collected.push(...list);
+  }
+  return collected;
+}
+
+/* ---------- Недельная и геройская аналитика ---------- */
+
+let heroWeeklyPromise: Promise<AnalyticsHeroStats[]> | null = null;
+
+export function getHeroWeeklyStats(): Promise<AnalyticsHeroStats[]> {
+  heroWeeklyPromise ??= request<AnalyticsHeroStats[]>('/v1/analytics/hero-stats?bucket=start_time_week', 45000).catch(
+    (error) => {
+      heroWeeklyPromise = null;
+      throw error;
+    },
+  );
+  return heroWeeklyPromise;
+}
+
+const heroItemStatsCache = new Map<number, Promise<ItemStat[]>>();
+
+export function getHeroItemStats(heroId: number): Promise<ItemStat[]> {
+  const cached = heroItemStatsCache.get(heroId);
+  if (cached) return cached;
+  const promise = request<ItemStat[]>(`/v1/analytics/item-stats?bucket=hero&hero_ids=${heroId}`, 45000).catch(
+    (error) => {
+      heroItemStatsCache.delete(heroId);
+      throw error;
+    },
+  );
+  heroItemStatsCache.set(heroId, promise);
+  return promise;
 }
 
 /* ---------- Предметы и сборки ---------- */

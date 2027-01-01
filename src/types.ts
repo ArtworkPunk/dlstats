@@ -276,6 +276,9 @@ export interface PatchNote {
   author?: string;
   dc_creator?: string;
   content_encoded?: string;
+  /** Полный HTML патча из /v2/patches. */
+  content?: string;
+  source?: string;
 }
 
 export interface ItemCatalog {
@@ -505,4 +508,23 @@ export interface MatchMetadata {
   hero_build_ids?: Record<string, number>;
   pregame_hero_ids?: Record<string, number>;
   banned_hero_ids?: number[];
+}
+
+/** Игрок из лёгкого bulk-ответа /v1/matches/metadata (без статистики, только предметы). */
+export interface MatchSnapshotPlayer {
+  account_id: number;
+  hero_id: number;
+  player_slot?: number;
+  team: number | string;
+  items: MatchItemEvent[];
+}
+
+export interface MatchSnapshot {
+  match_id: number;
+  start_time: number;
+  winning_team: number;
+  duration_s: number;
+  game_mode?: number;
+  match_mode?: number;
+  players: MatchSnapshotPlayer[];
 }

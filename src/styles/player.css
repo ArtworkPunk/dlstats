@@ -3339,3 +3339,261 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ---------- Богатые строки матчей ---------- */
+
+.match-row.is-expanded {
+  background: rgba(227, 170, 75, 0.06);
+}
+
+.match-row__chevron {
+  transition: transform 0.16s ease;
+}
+
+.match-row__chevron.is-open {
+  transform: rotate(90deg);
+}
+
+.match-build-icons {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+
+.match-build-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel-2);
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  overflow: hidden;
+  flex: 0 0 auto;
+}
+
+.match-build-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.match-build-icon--weapon {
+  border-color: rgba(224, 101, 70, 0.45);
+}
+
+.match-build-icon--spirit {
+  border-color: rgba(156, 139, 230, 0.45);
+}
+
+.match-build-icon--vitality {
+  border-color: rgba(88, 184, 160, 0.45);
+}
+
+.match-table tbody tr.match-row__detail {
+  cursor: default;
+  background: rgba(10, 10, 14, 0.55);
+}
+
+.match-table tbody tr.match-row__detail:hover {
+  background: rgba(10, 10, 14, 0.55);
+}
+
+.match-row__detail > td {
+  padding: 0 22px 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.match-detail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 18px 28px;
+  padding: 14px 0 2px;
+}
+
+.match-detail__block {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.match-detail__label {
+  color: var(--dim);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+}
+
+.match-detail__build {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+
+.match-detail__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px 3px 4px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  font-size: 12px;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.match-detail__rosters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 22px;
+}
+
+.match-roster {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.match-roster__list {
+  display: flex;
+  gap: 5px;
+}
+
+.match-roster__player {
+  display: inline-flex;
+  border-radius: 8px;
+  opacity: 0.86;
+}
+
+.match-roster__player.is-self {
+  outline: 2px solid var(--brass);
+  outline-offset: 2px;
+  opacity: 1;
+}
+
+.match-detail__open {
+  margin-left: auto;
+  align-self: center;
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  .match-row__detail > td {
+    padding: 0 12px 14px;
+  }
+
+  .match-detail {
+    gap: 14px;
+  }
+
+  .match-detail__open {
+    margin-left: 0;
+  }
+}
+
+/* ---------- Мини-виджет «Сыграно с / против» ---------- */
+
+.overview-grid--social {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.social-mini-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.social-mini {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel-2);
+  text-decoration: none;
+  color: inherit;
+  transition: border-color 0.16s ease;
+}
+
+.social-mini:hover {
+  border-color: var(--line-strong);
+}
+
+.social-mini__avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  object-fit: cover;
+  flex: 0 0 auto;
+}
+
+.social-mini__avatar--fallback {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--brass-dim);
+  color: var(--brass-bright);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.social-mini__main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.social-mini__main strong {
+  font-size: 13px;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.social-mini__main small {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.social-mini > strong {
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@media (max-width: 980px) {
+  .overview-grid--social {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- Хлебные крошки матча ---------- */
+
+.breadcrumbs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.breadcrumbs i {
+  color: var(--dim);
+  font-style: normal;
+}
+
+.breadcrumbs__current {
+  color: var(--ink-soft);
+}

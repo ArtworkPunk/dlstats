@@ -168,6 +168,56 @@ export function buildTierMeta(rows: AnalyticsHeroStats[], tier: MetaRankTier): H
   return buildHeroMeta([...aggregate.values()]);
 }
 
+export interface HeroMove {
+  heroId: number;
+  delta: number;
+  winrate: number;
+  prevWinrate: number;
+  matches: number;
+}
+
+export interface WeekMovers {
+  risers: HeroMove[];
+  fallers: HeroMove[];
+  weekStart: number | null;
+  prevStart: number | null;
+}
+
+/** Динамика героев: последняя неделя против предыдущей по недельным бакетам. */
+export function buildWeekMovers(rows: AnalyticsHeroStats[], limit = 5, minMatches = 1000): WeekMovers {
+  const buckets = [...new Set(rows.map((row) => row.bucket ?? 0).filter((bucket) => bucket > 0))].sort(
+    (a, b) => a - b,
+  );
+  if (buckets.length < 2) return { risers: [], fallers: [], weekStart: null, prevStart: null };
+  const prevStart = buckets[buckets.length - 2];
+  const weekStart = buckets[buckets.length - 1];
+  const agg = new Map<number, { curW: number; curL: number; prevW: number; prevL: number }>();
+  for (const row of rows) {
+    if (row.bucket !== weekStart && row.bucket !== prevStart) continue;
+    const entry = agg.get(row.hero_id) ?? { curW: 0, curL: 0, prevW: 0, prevL: 0 };
+    if (row.bucket === weekStart) {
+      entry.curW += row.wins;
+      entry.curL += row.losses;
+    } else {
+      entry.prevW += row.wins;
+      entry.prevL += row.losses;
+    }
+    agg.set(row.hero_id, entry);
+  }
+  const moves: HeroMove[] = [];
+  for (const [heroId, entry] of agg) {
+    const curDecided = entry.curW + entry.curL;
+    const prevDecided = entry.prevW + entry.prevL;
+    if (curDecided < minMatches || prevDecided < minMatches) continue;
+    const winrate = entry.curW / curDecided;
+    const prevWinrate = entry.prevW / prevDecided;
+    moves.push({ heroId, delta: winrate - prevWinrate, winrate, prevWinrate, matches: curDecided });
+  }
+  const risers = [...moves].sort((a, b) => b.delta - a.delta || b.matches - a.matches).slice(0, limit);
+  const fallers = [...moves].sort((a, b) => a.delta - b.delta || b.matches - a.matches).slice(0, limit);
+  return { risers, fallers, weekStart, prevStart };
+}
+
 export type TierLetter = 'S' | 'A' | 'B' | 'C';
 export const TIER_LETTERS: TierLetter[] = ['S', 'A', 'B', 'C'];
 

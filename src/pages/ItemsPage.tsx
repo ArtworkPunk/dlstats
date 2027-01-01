@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Search, X } from 'lucide-react';
 import { getItemStats } from '../api';
-import { MoreTools, PageShell } from '../components/Layout';
+import { MoreTools, PageHead, PageShell } from '../components/Layout';
 import { fmtDecimal, fmtInt, fmtPercent } from '../lib/format';
 import {
   ITEM_SORTS,
@@ -218,32 +218,17 @@ export function ItemsPage() {
 
   return (
     <PageShell>
-      <section className="arena-hero items-hero">
-        <div className="container">
-          <div className="arena-hero__bar">
-            <a className="crumb" href="#/">
-              На главную
-            </a>
-            <span className="live-updated">Каталог Deadlock API · {fmtInt(allItems.length)} предметов магазина</span>
-          </div>
-          <p className="eyebrow">
-            <span className="eyebrow__line" aria-hidden />
-            Магазин Арены
-          </p>
-          <div className="arena-hero__title">
-            <div>
-              <h1>
-                Предме<span>ты</span>
-              </h1>
-              <p className="arena-hero__lead">
-                Все предметы магазина в духе игровой витрины: выбирайте категорию, тир и сортировку, ищите по названию и
-                нажимайте на карточку, чтобы прочитать эффект, статистику владения и дерево улучшений. Сезонные
-                рождественские предметы не показаны.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
+      <PageHead
+        className="items-hero"
+        eyebrow="Магазин Арены"
+        title={
+          <>
+            Предме<span>ты</span>
+          </>
+        }
+        lead="Все предметы магазина в духе игровой витрины: выбирайте категорию, тир и сортировку, ищите по названию и нажимайте на карточку, чтобы прочитать эффект, статистику владения и дерево улучшений. Сезонные рождественские предметы не показаны."
+        updated={`Каталог Deadlock API · ${fmtInt(allItems.length)} предметов магазина`}
+      />
 
       <div className="container page-container items-content">
         <div className="items-toolbar">
