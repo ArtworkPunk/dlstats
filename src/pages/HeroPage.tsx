@@ -492,8 +492,9 @@ export function HeroPage({ slug }: { slug: string }) {
   const playstyle = stripAbilityHtml(hero.description?.playstyle);
   const roleText = stripAbilityHtml(hero.description?.role);
   const complexity = hero.complexity ? HERO_COMPLEXITY_LABELS[hero.complexity] : undefined;
-  const backgroundArt = heroImage(hero, 'background') || heroImage(hero, 'vertical');
-  const cutout = heroImage(hero, 'vertical') || heroImage(hero, 'card') || heroImage(hero, 'background');
+  const backgroundArt = heroImage(hero, 'background') || heroImage(hero, 'card');
+  // vertical-арт в API 120×200, поэтому в постер берём card 280×380.
+  const cutout = heroImage(hero, 'card') || heroImage(hero, 'vertical') || backgroundArt;
   const posterStyle = backgroundArt ? ({ '--hero-art': `url("${backgroundArt}")` } as CSSProperties) : undefined;
   const topCounters = matchups ? matchups.counters.slice(0, 3) : [];
   const bestCounters = matchups ? [...matchups.counters].reverse().slice(0, 3) : [];

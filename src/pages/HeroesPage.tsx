@@ -36,7 +36,8 @@ function sortDirectory(rows: HeroDirectoryRow[], sort: SortKey): HeroDirectoryRo
 
 function DirectoryCard({ row }: { row: HeroDirectoryRow }) {
   const { hero } = row;
-  const art = heroImage(hero, 'vertical') || heroImage(hero, 'card') || heroImage(hero, 'background');
+  // vertical-арт в API всего 120×200 — на карточке 300px он мылится; card 280×380 заметно чётче.
+  const art = heroImage(hero, 'card') || heroImage(hero, 'vertical') || heroImage(hero, 'background');
   const hasStats = row.matches > 0;
   const complexity = hero.complexity ? HERO_COMPLEXITY_LABELS[hero.complexity] : undefined;
   return (
