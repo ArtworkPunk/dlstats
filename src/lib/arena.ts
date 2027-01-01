@@ -2,11 +2,12 @@ import type { ActiveMatch, AnalyticsHeroStats, RankDistributionEntry } from '../
 
 /* ---------- Пульс Арены: живые матчи ---------- */
 
-export type LiveFilter = 'all' | 'ranked' | 'street_brawl';
+export type LiveFilter = 'all' | 'ranked' | 'unranked' | 'street_brawl';
 
 export const LIVE_FILTERS: { id: LiveFilter; label: string }[] = [
   { id: 'all', label: 'Все матчи' },
   { id: 'ranked', label: 'Ranked' },
+  { id: 'unranked', label: 'Unranked' },
   { id: 'street_brawl', label: 'Street Brawl' },
 ];
 
@@ -40,6 +41,7 @@ export function liveMatchKind(
 ): Exclude<LiveFilter, 'all'> | 'other' {
   if (isStreetBrawl(match)) return 'street_brawl';
   if (match.match_mode === 4 || /^ranked$/i.test((match.match_mode_parsed ?? '').trim())) return 'ranked';
+  if (match.match_mode === 1 || /^unranked$/i.test((match.match_mode_parsed ?? '').trim())) return 'unranked';
   return 'other';
 }
 

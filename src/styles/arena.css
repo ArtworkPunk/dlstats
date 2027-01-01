@@ -312,6 +312,12 @@
   background: color-mix(in srgb, var(--brass) 10%, transparent);
 }
 
+.arena-mode--unranked {
+  color: #b8d4ee;
+  border-color: rgba(120, 170, 220, 0.4);
+  background: rgba(120, 170, 220, 0.1);
+}
+
 .arena-mode--street_brawl {
   color: #b9f0e2;
   border-color: rgba(88, 184, 160, 0.42);

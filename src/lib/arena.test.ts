@@ -80,16 +80,18 @@ describe('Пульс Арены', () => {
     expect(livePulse(active())).toBe(84);
   });
 
-  it('labels live modes and classifies ranked / Street Brawl / other', () => {
+  it('labels live modes and classifies ranked / unranked / Street Brawl / other', () => {
     expect(liveModeLabel(active())).toBe('Ranked');
     const brawl = active({ game_mode: 4, game_mode_parsed: 'KECitadelGameModeStreetBrawl', match_mode: 1, match_mode_parsed: 'Unranked' });
     expect(liveModeLabel(brawl)).toBe('Street Brawl');
     expect(liveMatchKind(brawl)).toBe('street_brawl');
     expect(liveMatchKind(active())).toBe('ranked');
-    expect(liveMatchKind(active({ match_mode: 1, match_mode_parsed: 'Unranked' }))).toBe('other');
+    expect(liveMatchKind(active({ match_mode: 1, match_mode_parsed: 'Unranked' }))).toBe('unranked');
+    expect(liveMatchKind(active({ match_mode: 2, match_mode_parsed: 'Private' }))).toBe('other');
     const list = [brawl, active(), active({ match_id: 2, match_mode: 1, match_mode_parsed: 'Unranked' })];
     expect(filterLiveMatches(list, 'all')).toHaveLength(3);
     expect(filterLiveMatches(list, 'ranked').map((match) => match.match_id)).toEqual([1]);
+    expect(filterLiveMatches(list, 'unranked').map((match) => match.match_id)).toEqual([2]);
     expect(filterLiveMatches(list, 'street_brawl').map((match) => match.match_id)).toEqual([1]);
   });
 

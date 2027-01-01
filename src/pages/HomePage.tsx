@@ -16,7 +16,7 @@ import {
 import { getActiveMatches, getHeroMetaStats, getPatches, loadHeroes } from '../api';
 import { SearchBox } from '../components/SearchBox';
 import { PageShell } from '../components/Layout';
-import { buildHeroMeta, liveModeLabel, livePulse } from '../lib/arena';
+import { buildHeroMeta, liveMatchKind, liveModeLabel, livePulse } from '../lib/arena';
 import { fmtInt, fmtMatches, fmtPercent } from '../lib/format';
 import { parsePatchContent, patchId, patchRawContent, sortPatches } from '../lib/patches';
 import { getRecent, type RecentEntry } from '../lib/recent';
@@ -108,7 +108,8 @@ export function HomePage() {
         if (!alive) return;
         if (liveResult.status === 'fulfilled') {
           setLiveMatches(
-            [...liveResult.value]
+            liveResult.value
+              .filter((match) => liveMatchKind(match) === 'ranked')
               .sort((a, b) => livePulse(b) - livePulse(a))
               .slice(0, 3),
           );
@@ -131,7 +132,7 @@ export function HomePage() {
         setTopHeroes(
           buildHeroMeta(metaResult.value)
             .sort((a, b) => b.winrate - a.winrate || b.matches - a.matches)
-            .slice(0, 3)
+            .slice(0, 6)
             .map((row) => ({ heroId: row.heroId, winrate: row.winrate, matches: row.matches })),
         );
       }

@@ -82,6 +82,7 @@ export function LiveArenaPage() {
     () => ({
       all: matches.length,
       ranked: filterLiveMatches(matches, 'ranked').length,
+      unranked: filterLiveMatches(matches, 'unranked').length,
       street_brawl: filterLiveMatches(matches, 'street_brawl').length,
     }),
     [matches],
