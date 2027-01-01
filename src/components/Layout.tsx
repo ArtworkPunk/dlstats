@@ -56,6 +56,9 @@ export function SiteHeader({ showSearch }: { showSearch: boolean }) {
           <a className="nav-link" href="#/builds">
             Билды
           </a>
+          <a className="nav-link" href="#/patches">
+            Патчи
+          </a>
           <a className="nav-link nav-link--external" href="https://api.deadlock-api.com/" target="_blank" rel="noreferrer">
             Deadlock API <ArrowUpRight size={14} aria-hidden />
           </a>
@@ -86,6 +89,32 @@ export function SiteFooter() {
         </div>
       </div>
     </footer>
+  );
+}
+
+const TOOL_LINKS: { href: string; label: string }[] = [
+  { href: '#/', label: 'Поиск игрока' },
+  { href: '#/items', label: 'Предметы' },
+  { href: '#/builds', label: 'Сборки' },
+  { href: '#/meta', label: 'Мета Арены' },
+  { href: '#/live', label: 'Пульс Арены' },
+  { href: '#/patches', label: 'Патчи' },
+];
+
+export function MoreTools({ current }: { current?: string }) {
+  return (
+    <section className="more-tools" aria-label="Другие разделы">
+      <div className="container more-tools__inner">
+        <p className="more-tools__title">Другие разделы</p>
+        <nav className="more-tools__links">
+          {TOOL_LINKS.filter((link) => link.href !== current).map((link) => (
+            <a key={link.href} className="more-tools__link" href={link.href}>
+              {link.label}
+            </a>
+          ))}
+        </nav>
+      </div>
+    </section>
   );
 }
 

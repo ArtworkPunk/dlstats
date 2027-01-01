@@ -13,10 +13,14 @@ import {
   Users,
   type LucideIcon,
 } from 'lucide-react';
-import { loadHeroes } from '../api';
+import { getHeroMetaStats, getPatches, loadHeroes } from '../api';
 import { SearchBox } from '../components/SearchBox';
 import { PageShell } from '../components/Layout';
-import { navigate, playerPath } from '../lib/router';
+import { buildHeroMeta } from '../lib/arena';
+import { fmtInt, fmtPercent } from '../lib/format';
+import { parsePatchContent, patchId, sortPatches } from '../lib/patches';
+import { getRecent, type RecentEntry } from '../lib/recent';
+import { matchPath, navigate, playerPath } from '../lib/router';
 import type { Hero } from '../types';
 
 const DEMO_ACCOUNT_ID = 693993005;
@@ -66,8 +70,26 @@ const FEATURES: { icon: LucideIcon; title: string; text: string; href?: string }
   },
 ];
 
+interface DashboardPatch {
+  id: string;
+  title: string;
+  date: string;
+  buffs: number;
+  nerfs: number;
+  neutral: number;
+}
+
+interface DashboardHero {
+  heroId: number;
+  winrate: number;
+  matches: number;
+}
+
 export function HomePage() {
   const [heroes, setHeroes] = useState<Hero[]>([]);
+  const [recent] = useState<RecentEntry[]>(() => getRecent());
+  const [patch, setPatch] = useState<DashboardPatch | null>(null);
+  const [topHeroes, setTopHeroes] = useState<DashboardHero[]>([]);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -80,10 +102,37 @@ export function HomePage() {
         if (alive) setHeroes(list);
       })
       .catch(() => undefined);
+    Promise.allSettled([getPatches(), getHeroMetaStats()]).then(([patchesResult, metaResult]) => {
+      if (!alive) return;
+      if (patchesResult.status === 'fulfilled') {
+        const latest = sortPatches(patchesResult.value)[0];
+        if (latest) {
+          const parsed = parsePatchContent(latest.content_encoded);
+          setPatch({
+            id: patchId(latest),
+            title: latest.title,
+            date: latest.pub_date,
+            buffs: parsed.buffs,
+            nerfs: parsed.nerfs,
+            neutral: parsed.neutral,
+          });
+        }
+      }
+      if (metaResult.status === 'fulfilled') {
+        setTopHeroes(
+          buildHeroMeta(metaResult.value)
+            .sort((a, b) => b.winrate - a.winrate || b.matches - a.matches)
+            .slice(0, 3)
+            .map((row) => ({ heroId: row.heroId, winrate: row.winrate, matches: row.matches })),
+        );
+      }
+    });
     return () => {
       alive = false;
     };
   }, []);
+
+  const heroMap = useMemo(() => new Map(heroes.map((hero) => [hero.id, hero])), [heroes]);
 
   const showcase = useMemo(() => {
     const preferredIds = [3, 13, 1, 7, 64];
@@ -202,6 +251,59 @@ export function HomePage() {
           </div>
         </div>
       </section>
+
+      {(recent.length > 0 || patch || topHeroes.length > 0) && (
+        <section className="home-dash container" aria-label="Свежая сводка">
+          <div className="home-dash__grid">
+            {recent.length > 0 && (
+              <div className="panel home-dash__card">
+                <p className="panel__eyebrow">Вы недавно смотрели</p>
+                <div className="home-dash__links">
+                  {recent.map((entry) => (
+                    <a
+                      key={`${entry.kind}-${entry.id}`}
+                      className="home-dash__link"
+                      href={`#${entry.kind === 'player' ? playerPath(entry.id) : matchPath(entry.id)}`}
+                    >
+                      <span>{entry.label}</span>
+                      <small>{entry.kind === 'player' ? 'Игрок' : 'Матч'}</small>
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {patch && (
+              <a className="panel home-dash__card home-dash__card--link" href={`#/patches/${patch.id}`}>
+                <p className="panel__eyebrow">Свежий патч</p>
+                <strong className="home-dash__title">{patch.title}</strong>
+                <span className="home-dash__meta">
+                  <span>▲ {fmtInt(patch.buffs)}</span>
+                  <span>▼ {fmtInt(patch.nerfs)}</span>
+                  <span>● {fmtInt(patch.neutral)}</span>
+                </span>
+                <small className="home-dash__hint">Все изменения по героям и предметам →</small>
+              </a>
+            )}
+
+            {topHeroes.length > 0 && (
+              <div className="panel home-dash__card">
+                <p className="panel__eyebrow">Топ винрейта · мета</p>
+                <div className="home-dash__links">
+                  {topHeroes.map((row, index) => (
+                    <a key={row.heroId} className="home-dash__link" href="#/meta">
+                      <span>
+                        {index + 1}. {heroMap.get(row.heroId)?.name ?? `Герой #${row.heroId}`}
+                      </span>
+                      <small>{fmtPercent(row.winrate, 1)}</small>
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
 
       <section className="home-features container" id="about">
         <div className="section-head">

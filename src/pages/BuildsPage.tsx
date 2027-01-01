@@ -8,12 +8,13 @@ import {
   loadRanks,
   searchHeroBuilds,
 } from '../api';
-import { PageShell } from '../components/Layout';
+import { MoreTools, PageShell } from '../components/Layout';
 import { HeroAvatar } from '../components/MatchBits';
 import {
   buildCategoryLabel,
   HIGH_TIER_LIMIT,
   HIGH_TIER_MIN_BADGE,
+  modsCost,
   rankHighTierBuilds,
   type RankedBuild,
 } from '../lib/builds';
@@ -68,6 +69,7 @@ function BuildDetail({ payload, stat, ranks }: { payload: BuildSearchResult; sta
     (category) => (category.mods?.length ?? 0) > 0 || category.description?.trim(),
   );
   const badge = stat?.avgBadge ?? null;
+  const totalCost = modsCost(categories.flatMap((category) => category.mods ?? []));
 
   useEffect(() => {
     if (copied === 'idle') return;
@@ -128,6 +130,10 @@ function BuildDetail({ payload, stat, ranks }: { payload: BuildSearchResult; sta
           </span>
         )}
         <span>
+          <small>Стоимость сборки</small>
+          <strong>{fmtInt(totalCost)} душ</strong>
+        </span>
+        <span>
           <small>Обновлена</small>
           <strong>{fmtUpdated(build.last_updated_timestamp)}</strong>
         </span>
@@ -147,6 +153,9 @@ function BuildDetail({ payload, stat, ranks }: { payload: BuildSearchResult; sta
               <header className="build-cat__head">
                 <h4>{buildCategoryLabel(category.name, index)}</h4>
                 {category.optional && <em>опционально</em>}
+                {mods.length > 0 && (
+                  <span className="build-cat__cost">{fmtInt(modsCost(mods))} душ</span>
+                )}
               </header>
               {category.description?.trim() && <p className="build-cat__desc">{category.description.trim()}</p>}
               {mods.length > 0 && (
@@ -184,6 +193,7 @@ export function BuildsPage() {
   const [heroId, setHeroId] = useState<number | null>(null);
   const [heroQuery, setHeroQuery] = useState('');
   const [rankTier, setRankTier] = useState<number | null>(null);
+  const [sortOrder, setSortOrder] = useState<'winrate' | 'matches'>('winrate');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [builds, setBuilds] = useState<LoadedBuild[]>([]);
@@ -284,6 +294,14 @@ export function BuildsPage() {
   }, [heroes, heroQuery]);
 
   const selected = builds.find((item) => item.payload.hero_build.hero_build_id === selectedId) ?? null;
+  const visibleBuilds = useMemo(() => {
+    if (sortOrder === 'winrate') return builds;
+    return [...builds].sort(
+      (a, b) =>
+        (b.stat?.matches ?? 0) - (a.stat?.matches ?? 0) ||
+        (b.stat?.winrate ?? 0) - (a.stat?.winrate ?? 0),
+    );
+  }, [builds, sortOrder]);
 
   const authorName = (accountId: number) => profiles.get(accountId)?.personaname || `SteamID3 ${accountId}`;
   const rankOptions = RANK_TIER_FALLBACK.map(([tier, fallbackName]) => ({
@@ -397,6 +415,26 @@ export function BuildsPage() {
                     {option.name}
                   </button>
                 ))}
+                {!fallback && builds.length > 1 && (
+                  <span className="builds-sort-filter" role="group" aria-label="Сортировка сборок">
+                    <button
+                      type="button"
+                      className={`builds-rank-chip ${sortOrder === 'winrate' ? 'is-active' : ''}`}
+                      aria-pressed={sortOrder === 'winrate'}
+                      onClick={() => setSortOrder('winrate')}
+                    >
+                      По винрейту
+                    </button>
+                    <button
+                      type="button"
+                      className={`builds-rank-chip ${sortOrder === 'matches' ? 'is-active' : ''}`}
+                      aria-pressed={sortOrder === 'matches'}
+                      onClick={() => setSortOrder('matches')}
+                    >
+                      По матчам
+                    </button>
+                  </span>
+                )}
               </div>
             )}
 
@@ -420,7 +458,7 @@ export function BuildsPage() {
                     : `Сборки с 20+ матчами${rankTier != null ? ` у игроков звания «${rankTierName}»` : ` у игроков ранга Фантом+ (бейдж ${HIGH_TIER_MIN_BADGE}+)`}, отсортированы по винрейту.`}
                 </p>
                 <div className="builds-list__rows" role="list">
-                  {builds.map((item) => {
+                  {visibleBuilds.map((item) => {
                     const build = item.payload.hero_build;
                     const isActive = build.hero_build_id === selectedId;
                     return (
@@ -471,6 +509,7 @@ export function BuildsPage() {
           </section>
         </div>
       </div>
+      <MoreTools current="#/builds" />
     </PageShell>
   );
 }

@@ -1,13 +1,38 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { ChevronDown, RefreshCw } from 'lucide-react';
-import { getHeroMetaStats, getRankDistribution, loadHeroes, loadRanks } from '../api';
-import { ErrorState, PageShell } from '../components/Layout';
+import {
+  getHeroBadgeStats,
+  getHeroMetaStats,
+  getItemStats,
+  getRankDistribution,
+  loadHeroes,
+  loadRanks,
+} from '../api';
+import { ErrorState, MoreTools, PageShell } from '../components/Layout';
 import { HeroAvatar } from '../components/MatchBits';
-import { buildHeroMeta, buildRankDistribution, type HeroMetaRow } from '../lib/arena';
-import { fmtCompact, fmtInt, fmtKda, fmtMatches, fmtPercent } from '../lib/format';
-import type { Hero, Rank } from '../types';
+import {
+  META_RANK_FILTERS,
+  TIER_LETTERS,
+  assignWinrateTiers,
+  buildHeroMeta,
+  buildRankDistribution,
+  buildTierMeta,
+  type HeroMetaRow,
+  type MetaRankTier,
+  type TierLetter,
+} from '../lib/arena';
+import { buildItemMeta, type MetaItemRow } from '../lib/items';
+import { fmtCompact, fmtDecimal, fmtInt, fmtKda, fmtMatches, fmtPercent } from '../lib/format';
+import type { AnalyticsHeroStats, Hero, Rank } from '../types';
 
 type SortKey = 'winrate' | 'pickrate' | 'kda' | 'damage';
+
+const TIER_TITLES: Record<TierLetter, string> = {
+  S: 'Сильнейшие',
+  A: 'Сильные',
+  B: 'Ровные',
+  C: 'Слабые',
+};
 
 const SORTS: { id: SortKey; label: string }[] = [
   { id: 'winrate', label: 'По винрейту' },
@@ -39,6 +64,11 @@ export function MetaPage() {
   const [heroes, setHeroes] = useState<Hero[]>([]);
   const [ranks, setRanks] = useState<Rank[]>([]);
   const [sort, setSort] = useState<SortKey>('winrate');
+  const [rankTier, setRankTier] = useState<MetaRankTier | 'all'>('all');
+  const [badgeRows, setBadgeRows] = useState<AnalyticsHeroStats[] | null>(null);
+  const [badgeLoading, setBadgeLoading] = useState(false);
+  const [badgeError, setBadgeError] = useState<string | null>(null);
+  const [itemRows, setItemRows] = useState<MetaItemRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [loadedAt, setLoadedAt] = useState(0);
@@ -78,13 +108,55 @@ export function MetaPage() {
     };
   }, [refreshKey]);
 
+  useEffect(() => {
+    let alive = true;
+    if (rankTier === 'all' || badgeRows || badgeError) return;
+    setBadgeLoading(true);
+    getHeroBadgeStats()
+      .then((list) => {
+        if (alive) setBadgeRows(list);
+      })
+      .catch((caught: unknown) => {
+        if (alive) setBadgeError(caught instanceof Error ? caught.message : 'Не удалось загрузить статистику звания.');
+      })
+      .finally(() => {
+        if (alive) setBadgeLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [rankTier, badgeRows, badgeError]);
+
+  useEffect(() => {
+    let alive = true;
+    getItemStats()
+      .then((list) => {
+        if (alive) setItemRows(buildItemMeta(list));
+      })
+      .catch(() => {
+        // Тир-лист предметов необязателен: без него страница меты остаётся рабочей.
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
   const heroMap = useMemo(() => new Map(heroes.map((hero) => [hero.id, hero])), [heroes]);
   const rankMap = useMemo(() => new Map(ranks.map((rank) => [rank.tier, rank])), [ranks]);
-  const sorted = useMemo(() => sortHeroes(rows, sort), [rows, sort]);
-  const topWin = useMemo(() => sortHeroes(rows, 'winrate')[0], [rows]);
-  const topPick = useMemo(() => sortHeroes(rows, 'pickrate')[0], [rows]);
-  const totalMatches = rows.reduce((sum, row) => sum + row.matches, 0);
+  const metaRows = useMemo(() => {
+    if (rankTier === 'all') return rows;
+    return badgeRows ? buildTierMeta(badgeRows, rankTier) : [];
+  }, [rows, rankTier, badgeRows]);
+  const sorted = useMemo(() => sortHeroes(metaRows, sort), [metaRows, sort]);
+  const tiers = useMemo(() => assignWinrateTiers(metaRows), [metaRows]);
+  const topWin = useMemo(() => sortHeroes(metaRows, 'winrate')[0], [metaRows]);
+  const topPick = useMemo(() => sortHeroes(metaRows, 'pickrate')[0], [metaRows]);
+  const totalMatches = metaRows.reduce((sum, row) => sum + row.matches, 0);
   const totalPlayers = distribution.reduce((sum, row) => sum + row.players, 0);
+  const rankFilterLabel = (id: MetaRankTier | 'all') =>
+    id === 'all'
+      ? 'Все звания'
+      : rankMap.get(id)?.name ?? META_RANK_FILTERS.find((item) => item.id === id)?.fallback ?? `Звание ${id}`;
 
   const heroLabel = (row: HeroMetaRow | undefined) =>
     row ? heroMap.get(row.heroId)?.name ?? `Герой #${row.heroId}` : '—';
@@ -180,8 +252,31 @@ export function MetaPage() {
 
             <div className="tab-toolbar meta-toolbar">
               <p className="tab-toolbar__summary">
-                <strong>{rows.length}</strong> героев · <strong>{fmtMatches(totalMatches)}</strong> в выборке
+                <strong>{metaRows.length}</strong> героев · <strong>{fmtMatches(totalMatches)}</strong> в выборке
               </p>
+              <div className="arena-filters" role="tablist" aria-label="Фильтр по званию">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={rankTier === 'all'}
+                  className={`arena-filter ${rankTier === 'all' ? 'is-active' : ''}`}
+                  onClick={() => setRankTier('all')}
+                >
+                  Все звания
+                </button>
+                {META_RANK_FILTERS.map((option) => (
+                  <button
+                    key={option.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={rankTier === option.id}
+                    className={`arena-filter ${rankTier === option.id ? 'is-active' : ''}`}
+                    onClick={() => setRankTier(option.id)}
+                  >
+                    {rankFilterLabel(option.id)}
+                  </button>
+                ))}
+              </div>
               <label className="filter filter--inline">
                 <span>Сортировка</span>
                 <div className="select-wrap">
@@ -196,6 +291,57 @@ export function MetaPage() {
                 </div>
               </label>
             </div>
+
+            {rankTier !== 'all' && badgeError && (
+              <div className="notice notice--warning" role="status">
+                <span>Не удалось загрузить статистику звания: {badgeError}</span>
+                <button type="button" className="btn btn--ghost btn--sm" onClick={() => setBadgeError(null)}>
+                  Повторить
+                </button>
+              </div>
+            )}
+
+            {rankTier !== 'all' && badgeLoading && metaRows.length === 0 && !badgeError && (
+              <div className="arena-loading" role="status">
+                <span className="loader-dot" aria-hidden /> Считаем героев звания «{rankFilterLabel(rankTier)}»…
+              </div>
+            )}
+
+            {metaRows.length > 0 && (
+              <section className="panel meta-panel">
+                <div className="panel__head">
+                  <div>
+                    <p className="panel__eyebrow">Тир-лист · {rankFilterLabel(rankTier)}</p>
+                    <h3>Кто сильнее в выборке</h3>
+                  </div>
+                  <span className="panel__stamp">S / A / B / C по винрейту</span>
+                </div>
+                <p className="panel__note">
+                  Тиры считаются от среднего винрейта выборки: S — заметно выше среднего, C — заметно ниже. Винрейт
+                  взвешен по числу матчей героя.
+                </p>
+                <div className="meta-tiers">
+                  {TIER_LETTERS.map((letter) => (
+                    <div className={`meta-tier meta-tier--${letter.toLowerCase()}`} key={letter}>
+                      <header>
+                        <strong>{letter}</strong>
+                        <span>{TIER_TITLES[letter]}</span>
+                      </header>
+                      <ul>
+                        {tiers[letter].map((row) => (
+                          <li key={row.heroId}>
+                            <HeroAvatar hero={heroMap.get(row.heroId)} heroId={row.heroId} size="sm" />
+                            <span>{heroLabel(row)}</span>
+                            <em>{fmtPercent(row.winrate, 1)}</em>
+                          </li>
+                        ))}
+                        {tiers[letter].length === 0 && <li className="meta-tier__empty">Нет героев</li>}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
 
             <section className="panel meta-panel">
               <div className="panel__head">
@@ -304,9 +450,63 @@ export function MetaPage() {
                 })}
               </ol>
             </section>
+
+            {itemRows.length > 0 && (
+              <section className="panel meta-panel">
+                <div className="panel__head">
+                  <div>
+                    <p className="panel__eyebrow">Тир-лист предметов</p>
+                    <h3>Что чаще приносит победы</h3>
+                  </div>
+                  <span className="panel__stamp">analytics / item-stats · от 50 тыс. матчей</span>
+                </div>
+                <p className="panel__note">
+                  Винрейт предмета считается по матчам, где его купили. Популярность и дерево улучшений — на странице
+                  предметов. Высокий винрейт не гарантирует пользу в каждой сборке: предметы покупают под ситуацию.
+                </p>
+                <div className="meta-table-wrap">
+                  <table className="meta-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">#</th>
+                        <th scope="col">Предмет</th>
+                        <th scope="col">Винрейт</th>
+                        <th scope="col" className="num">
+                          Матчи
+                        </th>
+                        <th scope="col" className="num">
+                          Покупка
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {itemRows.slice(0, 12).map((row, index) => (
+                        <tr key={row.id}>
+                          <td className="meta-rank">{String(index + 1).padStart(2, '0')}</td>
+                          <td>
+                            <a className="meta-item-link" href="#/items">
+                              {row.name}
+                            </a>
+                          </td>
+                          <td className="meta-win">
+                            <strong>{fmtPercent(row.winrate, 1)}</strong>
+                            <span className="meta-winbar" aria-hidden>
+                              <i style={{ width: `${row.winrate * 100}%` }} />
+                            </span>
+                          </td>
+                          <td className="num">{fmtInt(row.matches)}</td>
+                          <td className="num">{fmtDecimal(row.avgBuyRelative)}%</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            )}
           </>
         )}
       </div>
+      <MoreTools current="#/meta" />
     </PageShell>
   );
 }

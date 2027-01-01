@@ -1,13 +1,20 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Search, X } from 'lucide-react';
-import { PageShell } from '../components/Layout';
-import { fmtInt } from '../lib/format';
+import { getItemStats } from '../api';
+import { MoreTools, PageShell } from '../components/Layout';
+import { fmtDecimal, fmtInt, fmtPercent } from '../lib/format';
 import {
+  ITEM_SORTS,
   ITEM_SLOTS,
+  buildUpgradeTree,
   filterShopItems,
   groupItemsByTier,
   shopItems,
   SLOT_LABELS,
+  sortShopItems,
+  summarizeItemStats,
+  type ItemSort,
+  type ItemStatSummary,
   type ItemSlot,
   type ShopItem,
 } from '../lib/items';
@@ -31,8 +38,49 @@ function ItemArt({ item, large = false }: { item: ShopItem; large?: boolean }) {
   );
 }
 
-function ItemDetail({ item, onClose }: { item: ShopItem; onClose: () => void }) {
+function UpgradeLinks({
+  label,
+  refs,
+  onSelect,
+}: {
+  label: string;
+  refs: { id: number; name: string; shopable: boolean }[];
+  onSelect: (id: number) => void;
+}) {
+  if (refs.length === 0) return null;
+  return (
+    <div className="item-tree__row">
+      <span className="item-tree__label">{label}</span>
+      <span className="item-tree__refs">
+        {refs.map((ref) =>
+          ref.shopable ? (
+            <button type="button" key={ref.id} className="item-tree__ref" onClick={() => onSelect(ref.id)}>
+              {ref.name}
+            </button>
+          ) : (
+            <span key={ref.id} className="item-tree__ref is-static">
+              {ref.name}
+            </span>
+          ),
+        )}
+      </span>
+    </div>
+  );
+}
+
+function ItemDetail({
+  item,
+  stats,
+  onClose,
+  onSelect,
+}: {
+  item: ShopItem;
+  stats?: ItemStatSummary;
+  onClose: () => void;
+  onSelect: (id: number) => void;
+}) {
   const { meta } = item;
+  const tree = useMemo(() => buildUpgradeTree(item), [item]);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose();
@@ -80,6 +128,34 @@ function ItemDetail({ item, onClose }: { item: ShopItem; onClose: () => void }) 
         {!meta.d && (!meta.p || meta.p.length === 0) && (
           <p className="item-modal__desc">В Deadlock API для этого предмета нет описания — только характеристики.</p>
         )}
+        {stats && (
+          <section className="item-stats-block" aria-label="Статистика предмета">
+            <p className="item-modal__eyebrow">Статистика Deadlock API</p>
+            <div className="item-kpis">
+              <div>
+                <small>Винрейт владения</small>
+                <strong className={stats.winrate >= 0.5 ? 'is-positive' : 'is-negative'}>
+                  {fmtPercent(stats.winrate, 1)}
+                </strong>
+              </div>
+              <div>
+                <small>Матчей</small>
+                <strong>{fmtInt(stats.matches)}</strong>
+              </div>
+              <div>
+                <small>Средняя покупка</small>
+                <strong>{fmtDecimal(stats.avgBuyRelative)}% матча</strong>
+              </div>
+            </div>
+          </section>
+        )}
+        {(tree.components.length > 0 || tree.upgradesTo.length > 0) && (
+          <section className="item-tree" aria-label="Дерево апгрейдов">
+            <p className="item-modal__eyebrow">Дерево апгрейдов</p>
+            <UpgradeLinks label="Нужно до" refs={tree.components} onSelect={onSelect} />
+            <UpgradeLinks label="Улучшается в" refs={tree.upgradesTo} onSelect={onSelect} />
+          </section>
+        )}
       </div>
     </div>
   );
@@ -88,15 +164,51 @@ function ItemDetail({ item, onClose }: { item: ShopItem; onClose: () => void }) 
 export function ItemsPage() {
   const [query, setQuery] = useState('');
   const [slot, setSlot] = useState<ItemSlot | 'all'>('all');
-  const [selected, setSelected] = useState<ShopItem | null>(null);
+  const [tier, setTier] = useState<number | 'all'>('all');
+  const [sort, setSort] = useState<ItemSort>('tier');
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [stats, setStats] = useState<Map<number, ItemStatSummary>>(new Map());
+  const [statsFailed, setStatsFailed] = useState(false);
 
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
 
+  useEffect(() => {
+    let alive = true;
+    getItemStats()
+      .then((list) => {
+        if (alive) setStats(summarizeItemStats(list));
+      })
+      .catch(() => {
+        if (alive) setStatsFailed(true);
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
   const allItems = useMemo(() => shopItems(), []);
-  const filtered = useMemo(() => filterShopItems(allItems, query, slot), [allItems, query, slot]);
-  const groups = useMemo(() => groupItemsByTier(filtered), [filtered]);
+  const selected = useMemo(
+    () => (selectedId == null ? null : allItems.find((item) => item.id === selectedId) ?? null),
+    [allItems, selectedId],
+  );
+  const tiers = useMemo(() => {
+    const map = new Map<number, { tier: number; cost: number; count: number }>();
+    for (const item of allItems) {
+      const entry = map.get(item.meta.t) ?? { tier: item.meta.t, cost: item.meta.c, count: 0 };
+      entry.count += 1;
+      map.set(item.meta.t, entry);
+    }
+    return [...map.values()].sort((a, b) => a.tier - b.tier);
+  }, [allItems]);
+
+  const filtered = useMemo(
+    () => filterShopItems(allItems, query, slot, tier),
+    [allItems, query, slot, tier],
+  );
+  const sorted = useMemo(() => sortShopItems(filtered, sort, stats), [filtered, sort, stats]);
+  const groups = useMemo(() => groupItemsByTier(sorted), [sorted]);
 
   const slotCounts = useMemo(() => {
     const counts: Record<string, number> = { all: allItems.length };
@@ -124,9 +236,9 @@ export function ItemsPage() {
                 Предме<span>ты</span>
               </h1>
               <p className="arena-hero__lead">
-                Все предметы магазина в духе игровой витрины: выбирайте категорию, ищите по названию и нажимайте на
-                карточку, чтобы прочитать, что предмет делает и какие цифры даёт. Сезонные рождественские предметы не
-                показаны.
+                Все предметы магазина в духе игровой витрины: выбирайте категорию, тир и сортировку, ищите по названию и
+                нажимайте на карточку, чтобы прочитать эффект, статистику владения и дерево улучшений. Сезонные
+                рождественские предметы не показаны.
               </p>
             </div>
           </div>
@@ -170,13 +282,56 @@ export function ItemsPage() {
           </label>
         </div>
 
-        {groups.length === 0 ? (
+        <div className="items-subtoolbar">
+          <div className="arena-filters" role="tablist" aria-label="Тир предметов">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tier === 'all'}
+              className={`arena-filter ${tier === 'all' ? 'is-active' : ''}`}
+              onClick={() => setTier('all')}
+            >
+              Все тиры
+            </button>
+            {tiers.map((option) => (
+              <button
+                key={option.tier}
+                type="button"
+                role="tab"
+                aria-selected={tier === option.tier}
+                className={`arena-filter arena-filter--tier arena-filter--t${option.tier} ${tier === option.tier ? 'is-active' : ''}`}
+                onClick={() => setTier(option.tier)}
+                title={`Тир ${option.tier} · ${fmtInt(option.cost)} душ`}
+              >
+                {fmtInt(option.cost)} <em>{option.count}</em>
+              </button>
+            ))}
+          </div>
+          <label className="items-sort">
+            <span>Сортировка</span>
+            <select value={sort} onChange={(event) => setSort(event.target.value as ItemSort)} aria-label="Сортировка предметов">
+              {ITEM_SORTS.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+
+        {statsFailed && (
+          <p className="notice notice--warning" role="status">
+            Статистика предметов временно недоступна — сортировка по винрейту и популярности покажет предметы без неё.
+          </p>
+        )}
+
+        {sorted.length === 0 ? (
           <div className="panel empty-panel">
             <span className="empty-panel__sigil">∅</span>
             <h3>Ничего не нашлось</h3>
-            <p>Попробуйте другое название или сбросьте категорию.</p>
+            <p>Попробуйте другое название или сбросьте категорию и тир.</p>
           </div>
-        ) : (
+        ) : sort === 'tier' ? (
           groups.map((group) => (
             <section className={`shop-tier shop-tier--t${group.tier}`} key={group.tier}>
               <header className="shop-tier__head">
@@ -186,25 +341,65 @@ export function ItemsPage() {
               </header>
               <div className="shop-grid">
                 {group.items.map((item) => (
-                  <button
-                    type="button"
-                    key={item.id}
-                    className={`shop-item shop-item--${SLOT_CLASS[item.meta.s] ?? 'weapon'}`}
-                    onClick={() => setSelected(item)}
-                    title={item.meta.n}
-                  >
-                    <ItemArt item={item} />
-                    <span className="shop-item__name">{item.meta.n}</span>
-                    {item.meta.a ? <span className="shop-item__badge">Активный</span> : null}
-                  </button>
+                  <ShopCard key={item.id} item={item} stat={stats.get(item.id)} onSelect={setSelectedId} />
                 ))}
               </div>
             </section>
           ))
+        ) : (
+          <section className="shop-tier shop-tier--flat">
+            <header className="shop-tier__head">
+              <span className="shop-tier__label">
+                {ITEM_SORTS.find((option) => option.id === sort)?.label ?? 'Сортировка'}
+              </span>
+              <span className="shop-tier__count">{sorted.length} шт.</span>
+            </header>
+            <div className="shop-grid">
+              {sorted.map((item) => (
+                <ShopCard key={item.id} item={item} stat={stats.get(item.id)} onSelect={setSelectedId} />
+              ))}
+            </div>
+          </section>
         )}
       </div>
 
-      {selected && <ItemDetail item={selected} onClose={() => setSelected(null)} />}
+      {selected && (
+        <ItemDetail
+          item={selected}
+          stats={stats.get(selected.id)}
+          onClose={() => setSelectedId(null)}
+          onSelect={setSelectedId}
+        />
+      )}
+      <MoreTools current="#/items" />
     </PageShell>
+  );
+}
+
+function ShopCard({
+  item,
+  stat,
+  onSelect,
+}: {
+  item: ShopItem;
+  stat?: ItemStatSummary;
+  onSelect: (id: number) => void;
+}) {
+  return (
+    <button
+      type="button"
+      className={`shop-item shop-item--${SLOT_CLASS[item.meta.s] ?? 'weapon'}`}
+      onClick={() => onSelect(item.id)}
+      title={stat ? `${item.meta.n} · винрейт ${fmtPercent(stat.winrate, 1)} · ${fmtInt(stat.matches)} матчей` : item.meta.n}
+    >
+      <ItemArt item={item} />
+      <span className="shop-item__name">{item.meta.n}</span>
+      {item.meta.a ? <span className="shop-item__badge">Активный</span> : null}
+      {stat && (
+        <span className={`shop-item__stat ${stat.winrate >= 0.5 ? 'is-positive' : 'is-negative'}`}>
+          {fmtPercent(stat.winrate, 1)}
+        </span>
+      )}
+    </button>
   );
 }

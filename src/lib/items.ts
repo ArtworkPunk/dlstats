@@ -1,5 +1,5 @@
 import itemsJson from '../data/items.json';
-import type { ItemCatalog, ItemMeta } from '../types';
+import type { ItemCatalog, ItemMeta, ItemStat } from '../types';
 
 export const ITEM_CATALOG = itemsJson as ItemCatalog;
 export const ITEMS = ITEM_CATALOG;
@@ -34,13 +34,136 @@ export function filterShopItems(
   items: ShopItem[],
   query: string,
   slot: ItemSlot | 'all',
+  tier: number | 'all' = 'all',
 ): ShopItem[] {
   const needle = query.trim().toLowerCase();
   return items.filter(({ meta }) => {
     if (slot !== 'all' && meta.s !== slot) return false;
+    if (tier !== 'all' && meta.t !== tier) return false;
     if (!needle) return true;
     return meta.n.toLowerCase().includes(needle) || (meta.cl ?? '').toLowerCase().includes(needle);
   });
+}
+
+/* ---------- Статистика предметов ---------- */
+
+export interface ItemStatSummary {
+  winrate: number;
+  matches: number;
+  players: number;
+  avgBuyRelative: number;
+}
+
+export function summarizeItemStats(stats: ItemStat[]): Map<number, ItemStatSummary> {
+  const map = new Map<number, ItemStatSummary>();
+  for (const stat of stats) {
+    const matches = stat.matches ?? 0;
+    if (matches <= 0) continue;
+    map.set(stat.item_id, {
+      winrate: (stat.wins ?? 0) / matches,
+      matches,
+      players: stat.players ?? 0,
+      avgBuyRelative: stat.avg_buy_time_relative ?? 0,
+    });
+  }
+  return map;
+}
+
+export type ItemSort = 'tier' | 'price' | 'name' | 'winrate' | 'popularity';
+
+export const ITEM_SORTS: { id: ItemSort; label: string }[] = [
+  { id: 'tier', label: 'По тиру' },
+  { id: 'price', label: 'По цене' },
+  { id: 'name', label: 'По имени' },
+  { id: 'winrate', label: 'По винрейту' },
+  { id: 'popularity', label: 'По популярности' },
+];
+
+export function sortShopItems(
+  items: ShopItem[],
+  sort: ItemSort,
+  stats: Map<number, ItemStatSummary> = new Map(),
+): ShopItem[] {
+  if (sort === 'tier') return [...items];
+  return [...items].sort((a, b) => {
+    if (sort === 'price') return a.meta.c - b.meta.c || a.meta.n.localeCompare(b.meta.n, 'ru');
+    if (sort === 'name') return a.meta.n.localeCompare(b.meta.n, 'ru');
+    const statA = stats.get(a.id);
+    const statB = stats.get(b.id);
+    // Предметы без статистики всегда в конце списка.
+    if (!statA || !statB) return statA ? -1 : statB ? 1 : a.meta.n.localeCompare(b.meta.n, 'ru');
+    const valueA = sort === 'winrate' ? statA.winrate : statA.matches;
+    const valueB = sort === 'winrate' ? statB.winrate : statB.matches;
+    return valueB - valueA || a.meta.n.localeCompare(b.meta.n, 'ru');
+  });
+}
+
+export interface MetaItemRow {
+  id: number;
+  name: string;
+  slot: string;
+  winrate: number;
+  matches: number;
+  avgBuyRelative: number;
+}
+
+/** Тир-лист предметов: только магазинные предметы с достаточной выборкой. */
+export function buildItemMeta(
+  stats: ItemStat[],
+  catalog: ItemCatalog = ITEM_CATALOG,
+  minMatches = 50000,
+): MetaItemRow[] {
+  const rows: MetaItemRow[] = [];
+  for (const stat of stats) {
+    if (stat.matches < minMatches) continue;
+    const meta = catalog[String(stat.item_id)];
+    if (!meta || meta.sh !== 1) continue;
+    rows.push({
+      id: stat.item_id,
+      name: meta.n,
+      slot: meta.s,
+      winrate: stat.wins / stat.matches,
+      matches: stat.matches,
+      avgBuyRelative: stat.avg_buy_time_relative ?? 0,
+    });
+  }
+  return rows.sort((a, b) => b.winrate - a.winrate || b.matches - a.matches);
+}
+
+export interface UpgradeRef {
+  id: number;
+  name: string;
+  shopable: boolean;
+}
+
+export interface UpgradeTree {
+  /** Что нужно купить до этого предмета. */
+  components: UpgradeRef[];
+  /** Во что этот предмет улучшается. */
+  upgradesTo: UpgradeRef[];
+}
+
+export function buildUpgradeTree(
+  item: ShopItem,
+  catalog: ItemCatalog = ITEM_CATALOG,
+): UpgradeTree {
+  const byClass = new Map<string, UpgradeRef>();
+  for (const [id, meta] of Object.entries(catalog)) {
+    if (!meta.cl) continue;
+    byClass.set(meta.cl, { id: Number(id), name: meta.n, shopable: meta.sh === 1 });
+  }
+  const components = (item.meta.comp ?? [])
+    .map((className) => byClass.get(className))
+    .filter((ref): ref is UpgradeRef => Boolean(ref));
+  const upgradesTo: UpgradeRef[] = [];
+  if (item.meta.cl) {
+    for (const [id, meta] of Object.entries(catalog)) {
+      if (meta.sh !== 1 || !meta.comp?.includes(item.meta.cl)) continue;
+      upgradesTo.push({ id: Number(id), name: meta.n, shopable: true });
+    }
+  }
+  upgradesTo.sort((a, b) => a.name.localeCompare(b.name, 'ru'));
+  return { components, upgradesTo };
 }
 
 export interface TierGroup {

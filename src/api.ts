@@ -6,8 +6,10 @@ import type {
   Hero,
   HeroBuildStat,
   HeroStats,
+  ItemStat,
   LiveUrl,
   MapMeta,
+  PatchNote,
   MatchMetadata,
   MateStats,
   PlayerBundle,
@@ -304,11 +306,45 @@ export function getHeroMetaStats(): Promise<AnalyticsHeroStats[]> {
   return heroMetaPromise;
 }
 
+let heroBadgePromise: Promise<AnalyticsHeroStats[]> | null = null;
+
+export function getHeroBadgeStats(): Promise<AnalyticsHeroStats[]> {
+  heroBadgePromise ??= request<AnalyticsHeroStats[]>('/v1/analytics/hero-stats?bucket=avg_badge', 45000).catch(
+    (error) => {
+      heroBadgePromise = null;
+      throw error;
+    },
+  );
+  return heroBadgePromise;
+}
+
 export function getRankDistribution(): Promise<RankDistributionEntry[]> {
   return request<RankDistributionEntry[]>('/v1/players/rank/distribution', 45000);
 }
 
+/* ---------- Патчи ---------- */
+
+let patchesPromise: Promise<PatchNote[]> | null = null;
+
+export function getPatches(): Promise<PatchNote[]> {
+  patchesPromise ??= request<PatchNote[]>('/v1/patches', 30000).catch((error) => {
+    patchesPromise = null;
+    throw error;
+  });
+  return patchesPromise;
+}
+
 /* ---------- Предметы и сборки ---------- */
+
+let itemStatsPromise: Promise<ItemStat[]> | null = null;
+
+export function getItemStats(): Promise<ItemStat[]> {
+  itemStatsPromise ??= request<ItemStat[]>('/v1/analytics/item-stats', 45000).catch((error) => {
+    itemStatsPromise = null;
+    throw error;
+  });
+  return itemStatsPromise;
+}
 
 const buildStatsCache = new Map<number, Promise<HeroBuildStat[]>>();
 

@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+  activityWeeks,
   buildActivity,
   buildRatingSeries,
   currentStreak,
   filterMatches,
   finalBuild,
+  lastDaysActivity,
   groupRegionHistory,
   modeCategory,
   modeLabel,
@@ -28,6 +30,36 @@ describe('match id input', () => {
     expect(parseMatchIdInput(DEMO_STEAM64)).toBeNull();
     expect(parseMatchIdInput('PlayerName')).toBeNull();
     expect(parseMatchIdInput('123')).toBeNull();
+  });
+});
+
+describe('activity by days', () => {
+  const now = Math.floor(new Date(2026, 5, 15, 12, 0, 0).getTime() / 1000); // понедельник
+  const day = (offset: number) => now + offset * 86400;
+
+  it('раскладывает матчи за 7 дней по победам и поражениям', () => {
+    const days = lastDaysActivity(
+      [
+        match({ player_match_outcome: 1, start_time: now }),
+        match({ player_match_outcome: 1, start_time: now - 3600 }),
+        match({ player_match_outcome: 2, start_time: day(-1) }),
+        match({ player_match_outcome: 1, start_time: day(-30) }),
+      ],
+      7,
+      now,
+    );
+    expect(days).toHaveLength(7);
+    expect(days[6]).toMatchObject({ wins: 2, losses: 0, total: 2 });
+    expect(days[5]).toMatchObject({ wins: 0, losses: 1, total: 1 });
+    expect(days.reduce((sum, item) => sum + item.total, 0)).toBe(3);
+  });
+
+  it('строит сетку из 12 недель по 7 дней и кладёт матчи в нужный день', () => {
+    const weeks = activityWeeks([match({ player_match_outcome: 1, start_time: now })], 12, now);
+    expect(weeks).toHaveLength(12);
+    expect(weeks.every((week) => week.length === 7)).toBe(true);
+    expect(weeks[11][0]).toMatchObject({ wins: 1, total: 1 });
+    expect(weeks[11][6].total).toBe(0);
   });
 });
 

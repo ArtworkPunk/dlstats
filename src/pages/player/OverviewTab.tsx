@@ -3,10 +3,13 @@ import { ArrowRight, Crosshair, Flame, Skull, Swords, TrendingUp, Wallet } from 
 import { LineChart } from '../../components/LineChart';
 import { CompactMatchRow, HeroAvatar } from '../../components/MatchBits';
 import {
+  activityWeeks,
   buildRatingSeries,
   currentStreak,
   heroPool,
   kdaRatio,
+  lastDaysActivity,
+  outcomeKind,
   recentForm,
   sortByNewest,
   summarizeMatches,
@@ -49,6 +52,9 @@ export function OverviewTab({
   const rating = useMemo(() => buildRatingSeries(history, 40), [history]);
   const heroes = useMemo(() => heroPool(bundle.heroStats, 5), [bundle.heroStats]);
   const recentMatches = useMemo(() => history.slice(0, 6), [history]);
+  const trail = useMemo(() => history.slice(0, 12), [history]);
+  const week = useMemo(() => lastDaysActivity(history, 7), [history]);
+  const weeks = useMemo(() => activityWeeks(history, 12), [history]);
 
   if (!history.length) {
     return (
@@ -242,6 +248,95 @@ export function OverviewTab({
               <small>Средний уровень</small>
               <strong>{fmtDecimal(summary.avgLevel)}</strong>
             </span>
+          </div>
+
+          {trail.length > 0 && (
+            <div className="trail">
+              <div className="trail__head">
+                <small>Траектория последних {trail.length} матчей</small>
+                <span>свежие слева</span>
+              </div>
+              <div className="trail__dots" aria-label="Результаты последних матчей">
+                {trail.map((match) => {
+                  const outcome = outcomeKind(match);
+                  const delta = match.ranked_delta;
+                  return (
+                    <a
+                      key={match.match_id}
+                      className={`trail__dot trail__dot--${outcome}`}
+                      href={`#/match/${match.match_id}?player=${match.account_id}`}
+                      title={`${outcome === 'win' ? 'Победа' : outcome === 'loss' ? 'Поражение' : 'Без оценки'} · ${heroMap.get(match.hero_id)?.name ?? `Герой #${match.hero_id}`}${typeof delta === 'number' && delta !== 0 ? ` · ${fmtSigned(delta)} очков` : ''}`}
+                    >
+                      {outcome === 'win' ? 'W' : outcome === 'loss' ? 'L' : '–'}
+                    </a>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </section>
+      </div>
+
+      <div className="overview-grid overview-grid--activity">
+        <section className="panel activity-panel">
+          <div className="panel__head">
+            <div>
+              <p className="panel__eyebrow">Активность</p>
+              <h3>Последние 12 недель</h3>
+            </div>
+            <span className="panel__stamp">{fmtInt(weeks.flat().reduce((sum, day) => sum + day.total, 0))} матчей</span>
+          </div>
+          <div className="activity-weeks" aria-label="Календарь активности за 12 недель">
+            {weeks.map((column, columnIndex) => (
+              <div className="activity-weeks__col" key={columnIndex}>
+                {column.map((day) => (
+                  <span
+                    key={day.dayStart}
+                    className={`activity-cell ${day.wins > 0 && day.losses > 0 ? 'is-mixed' : day.wins > 0 ? 'is-win' : day.losses > 0 ? 'is-loss' : ''}`}
+                    title={`${fmtDate(day.dayStart)}: ${day.wins} W · ${day.losses} L`}
+                  />
+                ))}
+              </div>
+            ))}
+          </div>
+          <div className="activity-legend">
+            <span><i className="is-win" /> победа</span>
+            <span><i className="is-loss" /> поражение</span>
+            <span><i className="is-mixed" /> вперемешку</span>
+          </div>
+        </section>
+
+        <section className="panel week-panel">
+          <div className="panel__head">
+            <div>
+              <p className="panel__eyebrow">Неделя</p>
+              <h3>Винрейт за 7 дней</h3>
+            </div>
+            <span className="panel__stamp">
+              {fmtInt(week.reduce((sum, day) => sum + day.wins, 0))} W ·{' '}
+              {fmtInt(week.reduce((sum, day) => sum + day.losses, 0))} L
+            </span>
+          </div>
+          <div className="week-bars" aria-label="Результаты по дням за последнюю неделю">
+            {week.map((day) => {
+              const date = new Date(day.dayStart * 1000);
+              const label = date.toLocaleDateString('ru-RU', { weekday: 'short' });
+              const total = day.wins + day.losses;
+              const rate = total ? day.wins / total : 0;
+              const height = total ? Math.max(18, Math.round(rate * 100)) : 8;
+              return (
+                <div className="week-bar" key={day.dayStart} title={`${label}: ${day.wins} W · ${day.losses} L`}>
+                  <span className="week-bar__track">
+                    <i
+                      className={total === 0 ? 'is-empty' : rate >= 0.5 ? 'is-win' : 'is-loss'}
+                      style={{ height: `${total === 0 ? 8 : height}%` }}
+                    />
+                  </span>
+                  <small>{total ? fmtPercent(rate) : '—'}</small>
+                  <span>{label}</span>
+                </div>
+              );
+            })}
           </div>
         </section>
       </div>

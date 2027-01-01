@@ -3,6 +3,7 @@ import {
   Activity,
   AlertTriangle,
   ArrowLeft,
+  Check,
   ExternalLink,
   Globe2,
   History,
@@ -11,11 +12,12 @@ import {
   RefreshCw,
   ScanSearch,
   Search,
+  Share2,
   Swords,
   Users,
 } from 'lucide-react';
 import { getPlayerBundle, loadHeroes, loadRanks } from '../api';
-import { ErrorState, PageShell } from '../components/Layout';
+import { ErrorState, MoreTools, PageShell } from '../components/Layout';
 import { heroImage } from '../components/MatchBits';
 import {
   activeForAccount,
@@ -33,6 +35,7 @@ import {
   subrankRoman,
 } from '../lib/format';
 import { matchPath, playerPath, replaceRoute } from '../lib/router';
+import { recordRecent } from '../lib/recent';
 import type { Hero, PlayerBundle, Rank } from '../types';
 import { DossierTab } from './player/DossierTab';
 import { HeroesTab } from './player/HeroesTab';
@@ -95,6 +98,37 @@ export function PlayerPage({ accountId, initialTab }: PlayerPageProps) {
   const [loadedAt, setLoadedAt] = useState(0);
   const [tab, setTab] = useState<TabName>(() => toTab(initialTab) ?? 'overview');
   const [matchSeed, setMatchSeed] = useState<{ heroId: number; nonce: number } | null>(null);
+  const [shareState, setShareState] = useState<'idle' | 'ok' | 'fail'>('idle');
+
+  useEffect(() => {
+    if (shareState === 'idle') return;
+    const timer = window.setTimeout(() => setShareState('idle'), 2000);
+    return () => window.clearTimeout(timer);
+  }, [shareState]);
+
+  const shareProfile = async () => {
+    const url = `${window.location.origin}${window.location.pathname}#${playerPath(accountId)}${tab === 'overview' ? '' : `?tab=${tab}`}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setShareState('ok');
+      return;
+    } catch {
+      // Clipboard API может быть недоступен (не HTTPS/старый браузер).
+    }
+    try {
+      const area = document.createElement('textarea');
+      area.value = url;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.appendChild(area);
+      area.select();
+      setShareState(document.execCommand('copy') ? 'ok' : 'fail');
+      area.remove();
+    } catch {
+      setShareState('fail');
+    }
+  };
 
   useEffect(() => {
     let alive = true;
@@ -129,6 +163,7 @@ export function PlayerPage({ accountId, initialTab }: PlayerPageProps) {
         if (!alive) return;
         setBundle(result);
         setLoadedAt(Date.now());
+        recordRecent('player', accountId, result.profile?.personaname?.trim() || `Игрок #${accountId}`);
       })
       .catch((caught: unknown) => {
         if (!alive) return;
@@ -240,11 +275,24 @@ export function PlayerPage({ accountId, initialTab }: PlayerPageProps) {
         <div className="profile-hero__veil" aria-hidden />
         <div className="container profile-hero__inner">
           <div className="profile-hero__bar">
-            <a className="crumb" href="#/">
-              <ArrowLeft size={15} aria-hidden /> Поиск игрока
-            </a>
+            <span className="profile-crumb">
+              <a className="crumb" href="#/">
+                <ArrowLeft size={15} aria-hidden /> Поиск игрока
+              </a>
+              <i aria-hidden>/</i>
+              <span>{displayName}</span>
+            </span>
             <div className="profile-hero__actions">
               <span className="profile-updated">Досье обновлено {updatedLabel}</span>
+              <button
+                type="button"
+                className={`btn btn--ghost btn--sm ${shareState === 'ok' ? 'is-shared' : ''}`}
+                onClick={shareProfile}
+                title="Скопировать ссылку на профиль"
+              >
+                {shareState === 'ok' ? <Check size={14} aria-hidden /> : <Share2 size={14} aria-hidden />}
+                {shareState === 'ok' ? 'Ссылка скопирована' : shareState === 'fail' ? 'Не удалось' : 'Поделиться'}
+              </button>
               {profile?.profileurl && (
                 <a className="btn btn--ghost btn--sm" href={profile.profileurl} target="_blank" rel="noreferrer">
                   <ExternalLink size={14} aria-hidden /> Steam
@@ -409,6 +457,7 @@ export function PlayerPage({ accountId, initialTab }: PlayerPageProps) {
         {tab === 'social' && <SocialTab bundle={bundle} heroMap={heroMap} ranks={ranks} />}
         {tab === 'region' && <RegionTab bundle={bundle} heroMap={heroMap} ranks={ranks} />}
       </div>
+      <MoreTools />
     </PageShell>
   );
 }

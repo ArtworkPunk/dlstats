@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { filterShopItems, groupItemsByTier, shopItems } from './items';
-import { buildCategoryLabel, rankHighTierBuilds } from './builds';
+import {
+  buildItemMeta,
+  buildUpgradeTree,
+  filterShopItems,
+  groupItemsByTier,
+  shopItems,
+  sortShopItems,
+  summarizeItemStats,
+} from './items';
+import { buildCategoryLabel, modsCost, rankHighTierBuilds } from './builds';
 import type { HeroBuildStat, ItemCatalog } from '../types';
 
 const catalog: ItemCatalog = {
@@ -35,6 +43,48 @@ describe('items catalog', () => {
       [3, 3200, 1],
       [4, 6400, 1],
     ]);
+  });
+
+  it('фильтрует по тиру, сортирует по статистике и строит дерево апгрейдов', () => {
+    const all = shopItems(catalog);
+    expect(filterShopItems(all, '', 'all', 1).map((item) => item.id)).toEqual([1, 5]);
+
+    const stats = summarizeItemStats([
+      { item_id: 1, bucket: 0, wins: 6, losses: 4, matches: 10, players: 10, avg_buy_time_s: 100, avg_sell_time_s: 0, sold: 0 },
+      { item_id: 4, bucket: 0, wins: 7, losses: 3, matches: 10, players: 10, avg_buy_time_s: 200, avg_sell_time_s: 0, sold: 0 },
+    ]);
+    expect(stats.get(1)?.winrate).toBeCloseTo(0.6);
+    expect(sortShopItems(all, 'winrate', stats).map((item) => item.id)).toEqual([4, 1, 2, 5]);
+    expect(sortShopItems(all, 'name', stats).map((item) => item.meta.n)).toEqual([
+      'Бронебой',
+      'Крепость',
+      'Разрывник',
+      'Скоростные патроны',
+    ]);
+
+    const tree = buildUpgradeTree(
+      { id: 4, meta: { ...catalog['4'], comp: ['upgrade_base'] } },
+      {
+        ...catalog,
+        6: { n: 'База', i: '', t: 1, s: 'weapon', c: 800, cl: 'upgrade_base' },
+      },
+    );
+    expect(tree.components).toEqual([{ id: 6, name: 'База', shopable: false }]);
+    expect(tree.upgradesTo).toEqual([]);
+  });
+
+  it('строит тир-лист предметов с порогом выборки и без не-магазинных', () => {
+    const meta = buildItemMeta(
+      [
+        { item_id: 1, bucket: 0, wins: 600, losses: 400, matches: 1000, players: 10, avg_buy_time_s: 1, avg_sell_time_s: 0, avg_buy_time_relative: 30, sold: 0 },
+        { item_id: 2, bucket: 0, wins: 700, losses: 300, matches: 1000, players: 10, avg_buy_time_s: 1, avg_sell_time_s: 0, avg_buy_time_relative: 35, sold: 0 },
+        { item_id: 3, bucket: 0, wins: 900, losses: 100, matches: 1000, players: 10, avg_buy_time_s: 1, avg_sell_time_s: 0, avg_buy_time_relative: 20, sold: 0 },
+      ],
+      catalog,
+      500,
+    );
+    expect(meta.map((row) => row.id)).toEqual([2, 1]);
+    expect(meta[0].winrate).toBeCloseTo(0.7);
   });
 });
 
@@ -84,5 +134,6 @@ describe('high tier builds', () => {
     expect(buildCategoryLabel('Utility', 1)).toBe('Утилити');
     expect(buildCategoryLabel('  ', 2)).toBe('Блок 3');
     expect(buildCategoryLabel('Моя категория', 3)).toBe('Моя категория');
+    expect(modsCost([{ ability_id: 1 }, { ability_id: 4 }, { ability_id: 999 }], catalog)).toBe(800 + 6400);
   });
 });

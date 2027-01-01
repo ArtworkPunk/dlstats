@@ -8,6 +8,8 @@ export type Route =
   | { name: 'meta' }
   | { name: 'items' }
   | { name: 'builds' }
+  | { name: 'patches' }
+  | { name: 'patch'; id: string }
   | { name: 'notFound' };
 
 export function parseHash(hash: string): Route {
@@ -21,6 +23,9 @@ export function parseHash(hash: string): Route {
   if (segments[0] === 'meta') return { name: 'meta' };
   if (segments[0] === 'items') return { name: 'items' };
   if (segments[0] === 'builds') return { name: 'builds' };
+  if (segments[0] === 'patches') {
+    return segments[1] ? { name: 'patch', id: decodeURIComponent(segments[1]) } : { name: 'patches' };
+  }
   if (segments[0] === 'player' && /^\d+$/.test(segments[1] ?? '')) {
     return { name: 'player', accountId: Number(segments[1]), tab: params.get('tab') };
   }

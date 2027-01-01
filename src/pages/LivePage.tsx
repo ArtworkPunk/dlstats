@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ChevronRight, Flame, RefreshCw, Users } from 'lucide-react';
 import { getActiveMatches, getLiveUrls, loadHeroes } from '../api';
-import { ErrorState, PageShell } from '../components/Layout';
+import { ErrorState, MoreTools, PageShell } from '../components/Layout';
 import { HeroAvatar } from '../components/MatchBits';
 import { TEAM_NAMES } from '../lib/account';
 import {
@@ -247,6 +247,7 @@ export function LiveArenaPage() {
           </>
         )}
       </div>
+      <MoreTools current="#/live" />
     </PageShell>
   );
 }

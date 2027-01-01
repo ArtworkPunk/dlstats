@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  assignWinrateTiers,
+  badgeBucketTier,
   buildHeroMeta,
   buildRankDistribution,
+  buildTierMeta,
   filterLiveMatches,
   liveMatchKind,
   liveModeLabel,
@@ -130,5 +133,26 @@ describe('Мета Арены', () => {
       { rank: 2, players: 60, share: 0.6 },
     ]);
     expect(buildRankDistribution([])).toEqual([]);
+  });
+
+  it('группирует статистику по званиям и раскладывает героев по тирам', () => {
+    expect(badgeBucketTier(94)).toBe(9);
+    expect(badgeBucketTier(105)).toBe(10);
+    expect(badgeBucketTier(0)).toBe(0);
+    const rows = buildTierMeta(
+      [
+        heroStats({ hero_id: 1, bucket: 91, wins: 10, losses: 10, matches: 20 }),
+        heroStats({ hero_id: 1, bucket: 92, wins: 30, losses: 10, matches: 40 }),
+        heroStats({ hero_id: 2, bucket: 93, wins: 20, losses: 20, matches: 40 }),
+        heroStats({ hero_id: 3, bucket: 105, wins: 90, losses: 10, matches: 100 }),
+      ],
+      9,
+    );
+    expect(rows.map((row) => row.heroId).sort()).toEqual([1, 2]);
+    expect(rows.find((row) => row.heroId === 1)?.matches).toBe(60);
+    expect(rows.find((row) => row.heroId === 1)?.winrate).toBeCloseTo(2 / 3);
+    const tiers = assignWinrateTiers(rows);
+    expect(tiers.S.map((row) => row.heroId)).toEqual([1]);
+    expect(tiers.C.map((row) => row.heroId)).toEqual([2]);
   });
 });

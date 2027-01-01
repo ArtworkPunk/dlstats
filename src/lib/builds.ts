@@ -1,4 +1,5 @@
-import type { HeroBuildStat } from '../types';
+import { ITEM_CATALOG } from './items';
+import type { HeroBuildStat, ItemCatalog } from '../types';
 
 /** Фантом+ (тир ранга 9): порог для «хай тир» выборки сборок. */
 export const HIGH_TIER_MIN_BADGE = 91;
@@ -50,6 +51,14 @@ const CATEGORY_LABELS: Record<string, string> = {
   '#Citadel_HeroBuilds_Support': 'Поддержка',
   '#Citadel_HeroBuilds_Luxury': 'Люкс',
 };
+
+/** Стоимость набора предметов в душах (неизвестные предметы считаются бесплатными). */
+export function modsCost(
+  mods: { ability_id: number }[],
+  catalog: ItemCatalog = ITEM_CATALOG,
+): number {
+  return mods.reduce((sum, mod) => sum + (catalog[String(mod.ability_id)]?.c ?? 0), 0);
+}
 
 export function buildCategoryLabel(name: string, index: number): string {
   const trimmed = name.trim();

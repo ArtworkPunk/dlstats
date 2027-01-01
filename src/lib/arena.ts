@@ -131,3 +131,59 @@ export function buildRankDistribution(entries: RankDistributionEntry[]): RankSha
     .sort((a, b) => a[0] - b[0])
     .map(([rank, players]) => ({ rank, players, share: total ? players / total : 0 }));
 }
+
+/* ---------- Тир-листы по званиям ---------- */
+
+export type MetaRankTier = 9 | 10 | 11;
+
+export const META_RANK_FILTERS: { id: MetaRankTier; fallback: string }[] = [
+  { id: 9, fallback: 'Фантом' },
+  { id: 10, fallback: 'Владыка' },
+  { id: 11, fallback: 'Этернус' },
+];
+
+/** bucket в avg_badge — это бейдж звания: 91–96 = 9-й тир, 101–106 = 10-й и т.д. */
+export function badgeBucketTier(bucket: number): number {
+  return bucket > 0 ? Math.floor(bucket / 10) : 0;
+}
+
+export function buildTierMeta(rows: AnalyticsHeroStats[], tier: MetaRankTier): HeroMetaRow[] {
+  const aggregate = new Map<number, AnalyticsHeroStats>();
+  for (const row of rows) {
+    if (badgeBucketTier(row.bucket ?? 0) !== tier) continue;
+    const current = aggregate.get(row.hero_id);
+    if (!current) {
+      aggregate.set(row.hero_id, { ...row, bucket: 0 });
+      continue;
+    }
+    current.wins += row.wins;
+    current.losses += row.losses;
+    current.matches += row.matches;
+    current.total_kills += row.total_kills;
+    current.total_deaths += row.total_deaths;
+    current.total_assists += row.total_assists;
+    current.total_net_worth += row.total_net_worth;
+    current.total_player_damage += row.total_player_damage;
+  }
+  return buildHeroMeta([...aggregate.values()]);
+}
+
+export type TierLetter = 'S' | 'A' | 'B' | 'C';
+export const TIER_LETTERS: TierLetter[] = ['S', 'A', 'B', 'C'];
+
+/** Делит героев на тиры по винрейту относительно среднего в выборке. */
+export function assignWinrateTiers(rows: HeroMetaRow[]): Record<TierLetter, HeroMetaRow[]> {
+  const result: Record<TierLetter, HeroMetaRow[]> = { S: [], A: [], B: [], C: [] };
+  if (rows.length === 0) return result;
+  const totalMatches = rows.reduce((sum, row) => sum + row.matches, 0);
+  const average = totalMatches
+    ? rows.reduce((sum, row) => sum + row.winrate * row.matches, 0) / totalMatches
+    : 0.5;
+  const sorted = [...rows].sort((a, b) => b.winrate - a.winrate || b.matches - a.matches);
+  for (const row of sorted) {
+    const delta = row.winrate - average;
+    const letter: TierLetter = delta >= 0.015 ? 'S' : delta >= 0.005 ? 'A' : delta >= -0.005 ? 'B' : 'C';
+    result[letter].push(row);
+  }
+  return result;
+}

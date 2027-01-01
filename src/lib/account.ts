@@ -392,6 +392,83 @@ export function regionLabel(region: string | null | undefined): string {
     .join(' ');
 }
 
+/* ---------- Активность и форма по дням ---------- */
+
+export interface ActivityDay {
+  dayStart: number;
+  wins: number;
+  losses: number;
+  total: number;
+}
+
+function localDayStart(unixSeconds: number): number {
+  const date = new Date(unixSeconds * 1000);
+  date.setHours(0, 0, 0, 0);
+  return Math.floor(date.getTime() / 1000);
+}
+
+function fillDay(map: Map<number, ActivityDay>, dayStart: number): ActivityDay {
+  let day = map.get(dayStart);
+  if (!day) {
+    day = { dayStart, wins: 0, losses: 0, total: 0 };
+    map.set(dayStart, day);
+  }
+  return day;
+}
+
+/** Последние `days` календарных дней (от старых к сегодняшнему) с победами и поражениями. */
+export function lastDaysActivity(
+  history: PlayerMatch[],
+  days = 7,
+  nowSec = Math.floor(Date.now() / 1000),
+): ActivityDay[] {
+  const today = localDayStart(nowSec);
+  const map = new Map<number, ActivityDay>();
+  for (let i = days - 1; i >= 0; i -= 1) fillDay(map, today - i * 86400);
+  for (const match of history) {
+    const dayStart = localDayStart(match.start_time);
+    const day = map.get(dayStart);
+    if (!day) continue;
+    const outcome = outcomeKind(match);
+    if (outcome === 'win') day.wins += 1;
+    else if (outcome === 'loss') day.losses += 1;
+    else continue;
+    day.total += 1;
+  }
+  return [...map.values()].sort((a, b) => a.dayStart - b.dayStart);
+}
+
+/** Сетка активности: `weeks` колонок по 7 дней (пн→вс), последняя колонка — текущая неделя. */
+export function activityWeeks(
+  history: PlayerMatch[],
+  weeks = 12,
+  nowSec = Math.floor(Date.now() / 1000),
+): ActivityDay[][] {
+  const today = localDayStart(nowSec);
+  const todayDate = new Date(today * 1000);
+  const weekday = (todayDate.getDay() + 6) % 7; // пн = 0
+  const monday = today - weekday * 86400;
+  const start = monday - (weeks - 1) * 7 * 86400;
+  const map = new Map<number, ActivityDay>();
+  for (let week = 0; week < weeks; week += 1) {
+    for (let dayIndex = 0; dayIndex < 7; dayIndex += 1) {
+      fillDay(map, start + (week * 7 + dayIndex) * 86400);
+    }
+  }
+  for (const match of history) {
+    const day = map.get(localDayStart(match.start_time));
+    if (!day) continue;
+    const outcome = outcomeKind(match);
+    if (outcome === 'win') day.wins += 1;
+    else if (outcome === 'loss') day.losses += 1;
+    else continue;
+    day.total += 1;
+  }
+  return Array.from({ length: weeks }, (_, week) =>
+    Array.from({ length: 7 }, (_, dayIndex) => map.get(start + (week * 7 + dayIndex) * 86400)!),
+  );
+}
+
 /* ---------- Люди ---------- */
 
 export interface PersonRow {

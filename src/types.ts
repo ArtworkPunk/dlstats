@@ -210,6 +210,7 @@ export interface LiveUrl {
 
 export interface AnalyticsHeroStats {
   hero_id: number;
+  bucket?: number;
   wins: number;
   losses: number;
   matches: number;
@@ -249,6 +250,32 @@ export interface ItemMeta {
   a?: number;
   sh?: number;
   cl?: string;
+  /** class_name предметов, из которых собирается этот предмет. */
+  comp?: string[];
+}
+
+export interface ItemStat {
+  item_id: number;
+  bucket: number;
+  wins: number;
+  losses: number;
+  matches: number;
+  players: number;
+  avg_buy_time_s: number;
+  avg_sell_time_s: number;
+  avg_buy_time_relative?: number;
+  avg_sell_time_relative?: number;
+  sold: number;
+}
+
+export interface PatchNote {
+  title: string;
+  pub_date: string;
+  link: string;
+  guid?: { text?: string; is_perma_link?: boolean } | string;
+  author?: string;
+  dc_creator?: string;
+  content_encoded?: string;
 }
 
 export interface ItemCatalog {

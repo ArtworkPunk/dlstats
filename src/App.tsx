@@ -7,6 +7,7 @@ import { ItemsPage } from './pages/ItemsPage';
 import { LiveArenaPage } from './pages/LivePage';
 import { MatchPage } from './pages/MatchPage';
 import { MetaPage } from './pages/MetaPage';
+import { PatchesPage } from './pages/PatchesPage';
 import { PlayerPage } from './pages/PlayerPage';
 
 export default function App() {
@@ -20,6 +21,8 @@ export default function App() {
     else if (route.name === 'meta') document.title = 'Мета Арены — DLSTATS';
     else if (route.name === 'items') document.title = 'Предметы — DLSTATS';
     else if (route.name === 'builds') document.title = 'Сборки — DLSTATS';
+    else if (route.name === 'patches') document.title = 'Патчи Deadlock — DLSTATS';
+    else if (route.name === 'patch') document.title = `Патч — DLSTATS`;
     else document.title = 'Страница не найдена — DLSTATS';
   }, [route]);
 
@@ -39,6 +42,8 @@ export default function App() {
       {route.name === 'meta' && <MetaPage />}
       {route.name === 'items' && <ItemsPage />}
       {route.name === 'builds' && <BuildsPage />}
+      {route.name === 'patches' && <PatchesPage patchKey={null} />}
+      {route.name === 'patch' && <PatchesPage key={route.id} patchKey={route.id} />}
       {route.name === 'notFound' && (
         <PageShell>
           <div className="container page-container">

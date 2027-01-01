@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import { getActiveMatches, getMatchMetadata, getSteamProfiles, loadHeroes } from '../api';
 import itemsJson from '../data/items.json';
-import { ErrorState, PageShell } from '../components/Layout';
+import { ErrorState, MoreTools, PageShell } from '../components/Layout';
 import { LineChart } from '../components/LineChart';
 import { HeroAvatar, ResultPill } from '../components/MatchBits';
 import { Replay2D } from '../components/Replay2D';
@@ -29,6 +29,7 @@ import {
   fmtTime,
 } from '../lib/format';
 import { matchPath, playerPath } from '../lib/router';
+import { recordRecent } from '../lib/recent';
 import type {
   ActiveMatch,
   Hero,
@@ -147,6 +148,10 @@ export function MatchPage({ matchId, playerId }: MatchPageProps) {
   }, [matchId, playerId, refreshKey]);
 
   const liveMatchId = live?.match_id ?? null;
+
+  useEffect(() => {
+    if (meta) recordRecent('match', matchId, `Матч #${matchId}`);
+  }, [meta, matchId]);
 
   useEffect(() => {
     if (liveMatchId == null) return;
@@ -547,6 +552,7 @@ export function MatchPage({ matchId, playerId }: MatchPageProps) {
           </a>
         </div>
       </div>
+      <MoreTools />
     </PageShell>
   );
 }

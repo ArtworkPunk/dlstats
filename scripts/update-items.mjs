@@ -118,7 +118,10 @@ for (const item of ru) {
     const properties = collectProperties(item);
     if (desc) entry.d = desc;
     if (properties.length) entry.p = properties;
-    if (item.is_active_item) entry.a = 1;
+    if (Array.isArray(item.component_items) && item.component_items.length) {
+    entry.comp = item.component_items;
+  }
+  if (item.is_active_item) entry.a = 1;
     entry.sh = 1;
     entry.cl = item.class_name ?? '';
   }
