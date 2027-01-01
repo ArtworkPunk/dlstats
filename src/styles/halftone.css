@@ -1,30 +1,498 @@
-/* ---------- Халфтон и печатный зин: локальные акценты ---------- */
+/* ---------- Андеграундный зин / панк-постер / шелкография ---------- */
 /*
- * Фон остаётся тёмным графитом с зерном из base.css. Халфтон — локальное
- * пятно за коллажем героев; скотч, бумажные рамки и метки-крестики — только
- * декор на главной и по краям hero внутренних страниц. Текст, цифры и
+ * Слой поверх базовых стилей. Фон — тёмный графит с зерном, царапинами и
+ * редкими кляксами; крупный halftone — локальными пятнами за коллажем и в
+ * шапках. Бумага, скотч, звёзды и рваные края — акценты. Текст, цифры и
  * таблицы не перекрываются фактурой. Все декоративные слои — pointer-events: none.
  */
 
+/* ---------- Токены тем ---------- */
+
 :root {
-  --paper: #efe4cc;
+  /* палитра «Латунь»: тёплый графит, янтарь, жжёный оранжевый, кремовая бумага */
+  --zine-bg: #0b0b0e;
+  --zine-bg-2: #111118;
+  --zine-ink: #f2ead9;
+  --zine-muted: #9a9385;
+  --zine-accent-2: #f05a2b;
+  --zine-paper: #f2e5c9;
+  --zine-paper-2: #dcc8a2;
+  --zine-paper-ink: #17130d;
+  --zine-tape: #d9c39b;
+  --zine-tape-edge: rgba(32, 24, 14, 0.28);
+  --zine-halftone-ink: #e8ae52;
+  --zine-halftone-grid: 9px;
+  --zine-halftone-dot: 2px;
+  --zine-halftone-opacity: 0.52;
+  --zine-halftone-bg-opacity: 0.24;
+  --zine-noise-opacity: 0.06;
+  --zine-frame: #e6d2ac;
+  --zine-frame-soft: rgba(232, 213, 176, 0.3);
+  --zine-frame-strong: rgba(242, 229, 201, 0.62);
+  --zine-shadow: #040405;
+  --zine-shadow-accent: #8f3418;
+  --zine-font-hand: 'Segoe Print', 'Bradley Hand', 'Noteworthy', 'Playfair Display Variable', cursive;
+  --zine-clip-tape: polygon(0 14%, 3% 0, 97% 5%, 100% 18%, 98% 86%, 95% 100%, 4% 95%, 0 82%);
+  --zine-clip-burst: polygon(
+    50% 0%,
+    59% 33%,
+    84% 12%,
+    69% 39%,
+    100% 50%,
+    69% 61%,
+    86% 89%,
+    59% 67%,
+    50% 100%,
+    41% 67%,
+    14% 89%,
+    31% 61%,
+    0% 50%,
+    31% 39%,
+    16% 12%,
+    41% 33%
+  );
 }
 
-/* ---------- Фон: графит с тёплым пятном, без сетки точек ---------- */
+:root[data-theme='emerald'] {
+  /* «Изумруд»: кислотно-зелёный + маджента, плотный растр */
+  --zine-bg: #070d0b;
+  --zine-bg-2: #0c1713;
+  --zine-ink: #e9f2ec;
+  --zine-muted: #8ca398;
+  --zine-accent-2: #e052a3;
+  --zine-paper: #e7efc5;
+  --zine-paper-2: #c8d79d;
+  --zine-paper-ink: #101a0d;
+  --zine-tape: #d7e2af;
+  --zine-tape-edge: rgba(18, 28, 14, 0.3);
+  --zine-halftone-ink: #7fe0b0;
+  --zine-halftone-grid: 8px;
+  --zine-halftone-dot: 1.8px;
+  --zine-halftone-opacity: 0.56;
+  --zine-halftone-bg-opacity: 0.3;
+  --zine-noise-opacity: 0.07;
+  --zine-frame: #d5e4b4;
+  --zine-frame-soft: rgba(213, 228, 180, 0.3);
+  --zine-frame-strong: rgba(233, 242, 236, 0.6);
+  --zine-shadow: #020604;
+  --zine-shadow-accent: #8c2f63;
+}
+
+:root[data-theme='crimson'] {
+  /* «Багрянец»: красный + персиковая бумага, крупный жирный растр */
+  --zine-bg: #0e0808;
+  --zine-bg-2: #170d0d;
+  --zine-ink: #f5ebe4;
+  --zine-muted: #a38f85;
+  --zine-accent-2: #ef493b;
+  --zine-paper: #f3d9c5;
+  --zine-paper-2: #dab09a;
+  --zine-paper-ink: #1b0d08;
+  --zine-tape: #e3b39c;
+  --zine-tape-edge: rgba(38, 18, 12, 0.3);
+  --zine-halftone-ink: #e97662;
+  --zine-halftone-grid: 9px;
+  --zine-halftone-dot: 2.2px;
+  --zine-halftone-opacity: 0.54;
+  --zine-halftone-bg-opacity: 0.28;
+  --zine-noise-opacity: 0.075;
+  --zine-frame: #f1cbb6;
+  --zine-frame-soft: rgba(241, 203, 182, 0.3);
+  --zine-frame-strong: rgba(245, 235, 228, 0.6);
+  --zine-shadow: #070202;
+  --zine-shadow-accent: #7e1d16;
+}
+
+:root[data-theme='sapphire'] {
+  /* «Сапфир»: холодный синий + фиолет, разреженный растр */
+  --zine-bg: #070b12;
+  --zine-bg-2: #0c1320;
+  --zine-ink: #e8effa;
+  --zine-muted: #8a9bb2;
+  --zine-accent-2: #b46be0;
+  --zine-paper: #e4e2f3;
+  --zine-paper-2: #c3bfe0;
+  --zine-paper-ink: #10101c;
+  --zine-tape: #cbc6e4;
+  --zine-tape-edge: rgba(20, 18, 38, 0.3);
+  --zine-halftone-ink: #8fc0f2;
+  --zine-halftone-grid: 11px;
+  --zine-halftone-dot: 1.9px;
+  --zine-halftone-opacity: 0.48;
+  --zine-halftone-bg-opacity: 0.22;
+  --zine-noise-opacity: 0.055;
+  --zine-frame: #d5d2ef;
+  --zine-frame-soft: rgba(213, 210, 239, 0.3);
+  --zine-frame-strong: rgba(232, 239, 250, 0.6);
+  --zine-shadow: #02040a;
+  --zine-shadow-accent: #5b3187;
+}
+
+/* ---------- Фон: графит, кляксы, царапины, зерно и крупный растр по краям ---------- */
 
 body {
-  background-color: var(--bg);
+  background-color: var(--zine-bg);
   background-image:
-    radial-gradient(900px 620px at 10% -10%, color-mix(in srgb, var(--brass) 11%, transparent), transparent 64%),
-    radial-gradient(800px 620px at 96% 2%, var(--ambient-2), transparent 66%),
-    linear-gradient(180deg, var(--bg) 0%, var(--bg-2) 58%, var(--bg) 100%);
+    radial-gradient(560px 320px at 102% -4%, color-mix(in srgb, var(--zine-accent-2) 20%, transparent), transparent 70%),
+    radial-gradient(620px 380px at -8% 6%, color-mix(in srgb, var(--brass) 15%, transparent), transparent 68%),
+    radial-gradient(420px 280px at 86% 104%, color-mix(in srgb, var(--zine-accent-2) 12%, transparent), transparent 72%),
+    repeating-linear-gradient(
+      112deg,
+      transparent 0 220px,
+      color-mix(in srgb, var(--zine-ink) 5%, transparent) 220px 221px,
+      transparent 221px 520px
+    ),
+    repeating-linear-gradient(
+      -68deg,
+      transparent 0 340px,
+      color-mix(in srgb, var(--zine-ink) 4%, transparent) 340px 341px,
+      transparent 341px 700px
+    ),
+    linear-gradient(180deg, var(--zine-bg) 0%, var(--zine-bg-2) 58%, var(--zine-bg) 100%);
   background-attachment: fixed;
 }
 
-/* ---------- Главная: герой-секция и типографские метки по краям ---------- */
+body::before {
+  opacity: var(--zine-noise-opacity);
+}
+
+/* Гигантский halftone-растр у правого края — строго за контентом. */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: var(--zine-halftone-bg-opacity);
+  background-image: radial-gradient(
+    circle,
+    var(--zine-halftone-ink) var(--zine-halftone-dot),
+    transparent calc(var(--zine-halftone-dot) + 0.6px)
+  );
+  background-size: var(--zine-halftone-grid) var(--zine-halftone-grid);
+  -webkit-mask-image:
+    radial-gradient(circle at 100% 12%, #000 0 17vw, transparent 31vw),
+    radial-gradient(circle at 100% 86%, #000 0 13vw, transparent 27vw);
+  mask-image:
+    radial-gradient(circle at 100% 12%, #000 0 17vw, transparent 31vw),
+    radial-gradient(circle at 100% 86%, #000 0 13vw, transparent 27vw);
+}
+
+/* ---------- Общая типографика: постерный гротеск и рукописные пометки ---------- */
+
+.home-title,
+.section-title,
+.arena-hero__title h1,
+.match-hero__title h1 {
+  font-weight: 800;
+  letter-spacing: -0.055em;
+}
+
+.section-title {
+  color: var(--zine-ink);
+  text-shadow: 2px 2px 0 color-mix(in srgb, var(--zine-accent-2) 58%, transparent);
+}
+
+.eyebrow {
+  font-family: var(--zine-font-hand);
+  font-style: italic;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  color: var(--zine-accent-2);
+}
+
+.eyebrow__line {
+  width: 34px;
+  height: 2px;
+  background: var(--zine-accent-2);
+  clip-path: polygon(0 35%, 100% 0, 100% 65%, 0 100%);
+}
+
+.section-note {
+  font-family: 'Playfair Display Variable', 'Playfair Display', Georgia, serif;
+  font-style: italic;
+  font-size: 15.5px;
+  color: var(--zine-muted);
+}
+
+/* ---------- Шапка и подвал ---------- */
+
+.site-header {
+  border-bottom: 2px solid var(--zine-frame-soft);
+  background: color-mix(in srgb, var(--zine-bg) 92%, transparent);
+  box-shadow: 0 4px 0 var(--zine-shadow);
+}
+
+.nav-link {
+  font-weight: 600;
+}
+
+.nav-link:hover {
+  color: var(--brass-bright);
+}
+
+.brand__name {
+  font-weight: 800;
+}
+
+.site-footer {
+  border-top: 2px solid var(--zine-frame-soft);
+  background: color-mix(in srgb, var(--zine-bg) 82%, transparent);
+  box-shadow: 0 -4px 0 var(--zine-shadow);
+}
+
+.site-footer__rule {
+  width: 62px;
+  height: 2px;
+  background: var(--zine-accent-2);
+}
+
+/* ---------- Кнопки: жёсткая рамка и офсетная тень как в шелкографии ---------- */
+
+.btn {
+  border-radius: 2px;
+  border-width: 2px;
+  font-weight: 700;
+  letter-spacing: 0.015em;
+}
+
+.btn--primary {
+  border-color: var(--zine-paper-ink);
+  background: var(--brass);
+  color: var(--zine-paper-ink);
+  box-shadow: 3px 3px 0 var(--zine-shadow-accent);
+}
+
+.btn--primary:hover {
+  background: var(--brass-bright);
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--zine-shadow-accent);
+}
+
+.btn--ghost {
+  border-color: var(--zine-frame-soft);
+  background: transparent;
+  box-shadow: 3px 3px 0 var(--zine-shadow);
+}
+
+.btn--ghost:hover {
+  border-color: var(--zine-accent-2);
+  background: color-mix(in srgb, var(--zine-accent-2) 12%, transparent);
+  color: var(--ink);
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--zine-shadow-accent);
+}
+
+/* ---------- Общие панели и карточки: резкие углы, плотная рамка, жёсткая тень ---------- */
+
+.panel {
+  border: 2px solid var(--zine-frame-soft);
+  border-radius: 2px;
+  background: linear-gradient(180deg, var(--panel-2), var(--panel));
+  box-shadow: 4px 4px 0 var(--zine-shadow);
+}
+
+/* Верхняя кромка панели — тонкая полоса растра, только декор. */
+.panel::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 5px;
+  background: radial-gradient(
+      circle,
+      color-mix(in srgb, var(--zine-halftone-ink) 80%, transparent) 1.2px,
+      transparent 1.55px
+    )
+    0 0 / 7px 7px;
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.panel__eyebrow {
+  color: var(--zine-accent-2);
+}
+
+.panel__stamp {
+  color: var(--zine-accent-2);
+}
+
+.arena-card,
+.patch-card,
+.shop-item {
+  border: 2px solid var(--zine-frame-soft);
+  border-radius: 2px;
+  background: linear-gradient(180deg, var(--panel-2), var(--panel));
+  box-shadow: 4px 4px 0 var(--zine-shadow);
+}
+
+.arena-card:hover,
+.patch-card:hover,
+.shop-item:hover,
+.shop-item:focus-visible {
+  box-shadow: 6px 6px 0 var(--zine-shadow-accent);
+}
+
+.arena-card::before {
+  height: 5px;
+  background: radial-gradient(
+      circle,
+      color-mix(in srgb, var(--zine-halftone-ink) 80%, transparent) 1.2px,
+      transparent 1.55px
+    )
+    0 0 / 7px 7px;
+  opacity: 0.5;
+}
+
+.shop-item {
+  border-color: var(--zine-frame-soft);
+}
+
+.shop-art,
+.build-tile__art {
+  border-width: 2px;
+  border-radius: 2px;
+}
+
+.shop-art--lg {
+  border-radius: 2px;
+}
+
+.item-modal__sheet {
+  border: 2px solid var(--zine-frame-soft);
+  border-top: 4px solid var(--slot);
+  border-radius: 2px;
+  background: linear-gradient(180deg, var(--panel-2), var(--panel));
+  box-shadow: 7px 7px 0 var(--zine-shadow);
+}
+
+.item-modal__close {
+  border: 2px solid var(--zine-frame-soft);
+  border-radius: 2px;
+  background: var(--zine-bg-2);
+  box-shadow: 2px 2px 0 var(--zine-shadow);
+}
+
+/* Тир-лист как постер: крупная буква, рамка и офсетная тень. */
+.meta-tier {
+  border: 2px solid var(--zine-frame-soft);
+  border-top: 4px solid var(--tier);
+  border-radius: 2px;
+  background: linear-gradient(180deg, var(--panel-2), var(--panel));
+  box-shadow: 3px 3px 0 var(--zine-shadow);
+}
+
+.meta-tier header strong {
+  font-weight: 800;
+  text-shadow: 2px 2px 0 var(--zine-shadow);
+}
+
+.arena-kpi > div {
+  border: 2px solid var(--zine-frame-soft);
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--zine-bg-2) 86%, transparent);
+  box-shadow: 3px 3px 0 var(--zine-shadow);
+}
+
+.match-score {
+  border: 2px solid var(--zine-frame-soft);
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--zine-bg-2) 86%, transparent);
+  box-shadow: 4px 4px 0 var(--zine-shadow);
+}
+
+/* Фильтры-вкладки: прямоугольные штампы вместо капсул. */
+.arena-filter {
+  border: 2px solid var(--zine-frame-soft);
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--panel) 82%, transparent);
+  font-weight: 700;
+}
+
+.arena-filter.is-active {
+  border-color: var(--zine-paper-ink);
+  background: var(--brass);
+  color: var(--zine-paper-ink);
+  box-shadow: 3px 3px 0 var(--zine-shadow-accent);
+}
+
+/* ---------- Выпадающий поиск: тёмный в шапке, бумажный в hero ---------- */
+
+.search__results {
+  border: 2px solid var(--zine-frame-soft);
+  border-radius: 2px;
+  background: var(--panel);
+  box-shadow: 6px 6px 0 var(--zine-shadow);
+}
+
+/* ---------- Шапки внутренних страниц: локальный растр и жёсткая линия ---------- */
+
+.arena-hero,
+.match-hero {
+  border-bottom: 2px solid var(--zine-frame-soft);
+  background:
+    radial-gradient(620px 340px at 100% -20%, color-mix(in srgb, var(--zine-accent-2) 20%, transparent), transparent 68%),
+    radial-gradient(680px 360px at 0% -10%, color-mix(in srgb, var(--brass) 16%, transparent), transparent 68%),
+    linear-gradient(180deg, var(--zine-bg-2), var(--zine-bg));
+}
+
+.arena-hero::before,
+.match-hero::before {
+  content: '';
+  position: absolute;
+  top: -96px;
+  right: -52px;
+  z-index: 0;
+  width: 360px;
+  height: 360px;
+  border-radius: 50%;
+  background: radial-gradient(
+      circle,
+      color-mix(in srgb, var(--zine-halftone-ink) 85%, transparent) var(--zine-halftone-dot),
+      transparent calc(var(--zine-halftone-dot) + 0.6px)
+    )
+    0 0 / var(--zine-halftone-grid) var(--zine-halftone-grid);
+  -webkit-mask-image: radial-gradient(circle, #000 0 34%, transparent 68%);
+  mask-image: radial-gradient(circle, #000 0 34%, transparent 68%);
+  opacity: var(--zine-halftone-opacity);
+  pointer-events: none;
+}
+
+.arena-hero > .container,
+.match-hero > .container {
+  position: relative;
+  z-index: 1;
+}
+
+.arena-hero__title h1 span {
+  color: var(--brass-bright);
+  text-shadow: 2px 2px 0 var(--zine-shadow);
+}
+
+.arena-hero__lead {
+  color: var(--ink-soft);
+}
+
+.profile-hero {
+  border-bottom: 2px solid var(--zine-frame-soft);
+  box-shadow: 0 5px 0 var(--zine-shadow);
+}
+
+.profile-avatar,
+.profile-hero__mini-card {
+  border: 3px solid var(--zine-paper);
+  border-radius: 2px;
+  box-shadow: 4px 4px 0 var(--zine-shadow-accent);
+}
+
+/* ---------- Главная: hero-секция ---------- */
 
 .home-hero {
-  border-bottom: 1px solid var(--line);
+  border-bottom: 2px solid var(--zine-frame-soft);
+  box-shadow: 0 5px 0 var(--zine-shadow);
 }
 
 /* Крестики-метки у левого и правого края hero; видны только на широких экранах. */
@@ -35,13 +503,13 @@ body {
   top: 210px;
   z-index: 0;
   display: none;
-  width: 34px;
-  height: 34px;
-  opacity: 0.42;
+  width: 36px;
+  height: 36px;
+  opacity: 0.6;
   background:
-    linear-gradient(var(--brass), var(--brass)) center / 1px 100% no-repeat,
-    linear-gradient(var(--brass), var(--brass)) center / 100% 1px no-repeat,
-    radial-gradient(circle, transparent 0 54%, color-mix(in srgb, var(--brass) 75%, transparent) 56% 64%, transparent 66%)
+    linear-gradient(var(--zine-accent-2), var(--zine-accent-2)) center / 1px 100% no-repeat,
+    linear-gradient(var(--zine-accent-2), var(--zine-accent-2)) center / 100% 1px no-repeat,
+    radial-gradient(circle, transparent 0 54%, color-mix(in srgb, var(--zine-accent-2) 80%, transparent) 56% 64%, transparent 66%)
       center / 100% 100% no-repeat;
   pointer-events: none;
 }
@@ -54,111 +522,208 @@ body {
   right: 20px;
 }
 
+/* Большое halftone-пятно за правой частью hero; на узких экранах прячется. */
 .home-hero__glow {
-  opacity: 0.7;
+  top: -120px;
+  right: -190px;
+  width: 720px;
+  height: 720px;
+  border-radius: 0;
+  background: radial-gradient(
+      circle,
+      color-mix(in srgb, var(--zine-halftone-ink) 82%, transparent) var(--zine-halftone-dot),
+      transparent calc(var(--zine-halftone-dot) + 0.6px)
+    )
+    0 0 / var(--zine-halftone-grid) var(--zine-halftone-grid);
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 0 32%, transparent 66%);
+  mask-image: radial-gradient(circle at 50% 50%, #000 0 32%, transparent 66%);
+  opacity: calc(var(--zine-halftone-opacity) * 0.72);
+  transform: rotate(-8deg);
+  mix-blend-mode: screen;
 }
 
 .home-title {
-  font-weight: 700;
-  text-shadow: none;
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: -0.065em;
+  color: var(--zine-ink);
+  text-shadow: 3px 3px 0 var(--zine-shadow);
+  transform: rotate(-1.2deg);
+  transform-origin: left center;
 }
 
-/* Вторая строка — плоский янтарный акцент, без градиента и тяжёлой тени. */
+/* Вторая строка — янтарный акцент с офсетным оверпринтом. */
 .home-title span {
   color: var(--brass);
   background: none;
   -webkit-text-fill-color: currentColor;
-  text-shadow: none;
+  text-shadow:
+    3px 3px 0 var(--zine-accent-2),
+    6px 6px 0 var(--zine-shadow);
 }
 
 .home-lead {
+  padding-left: 15px;
+  border-left: 3px solid var(--zine-accent-2);
   color: var(--ink-soft);
 }
 
-/* Поиск — главное действие: тонкая янтарная рамка и мягкое свечение фокуса. */
+.home-lead strong {
+  color: var(--zine-ink);
+  font-weight: 700;
+}
+
+/* Поиск в hero — бумажная вырезка с тёмными чернилами. */
 .search--hero .search__bar {
-  border: 1px solid color-mix(in srgb, var(--brass) 50%, transparent);
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--bg-2) 94%, transparent);
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.28);
+  border: 2px solid var(--zine-paper-ink);
+  border-radius: 2px;
+  background: var(--zine-paper);
+  box-shadow:
+    5px 5px 0 var(--zine-shadow),
+    9px 9px 0 color-mix(in srgb, var(--zine-accent-2) 82%, transparent);
+  transform: rotate(-0.4deg);
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
 }
 
 .search--hero .search__bar:focus-within {
-  border-color: var(--brass);
+  border-color: var(--zine-paper-ink);
   box-shadow:
-    0 16px 40px rgba(0, 0, 0, 0.3),
-    0 0 0 3px color-mix(in srgb, var(--brass) 15%, transparent);
+    5px 5px 0 var(--zine-shadow),
+    9px 9px 0 var(--zine-accent-2),
+    0 0 0 3px color-mix(in srgb, var(--brass) 35%, transparent);
 }
 
-/* Кнопка «Найти» — плоская янтарная плашка. */
+.search--hero .search__icon {
+  color: var(--zine-accent-2);
+}
+
+.search--hero .search__input {
+  color: var(--zine-paper-ink);
+  font-weight: 600;
+}
+
+.search--hero .search__input::placeholder {
+  color: color-mix(in srgb, var(--zine-paper-ink) 60%, var(--zine-paper));
+  font-weight: 500;
+}
+
+.search--hero .search__clear {
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--zine-paper-ink) 12%, transparent);
+  color: var(--zine-paper-ink);
+}
+
+.search--hero .search__clear:hover {
+  background: color-mix(in srgb, var(--zine-paper-ink) 24%, transparent);
+  color: var(--zine-paper-ink);
+}
+
+/* Кнопка «Найти» — янтарный штамп с жёсткой тенью. */
 .search--hero .search__submit {
-  border: 1px solid color-mix(in srgb, var(--brass-bright) 55%, transparent);
-  border-radius: 6px;
+  border: 2px solid var(--zine-paper-ink);
+  border-radius: 0;
   background: var(--brass);
-  color: #181208;
-  box-shadow: none;
-  transition: background 0.18s ease, transform 0.18s ease;
+  color: var(--zine-paper-ink);
+  box-shadow: 3px 3px 0 var(--zine-paper-ink);
+  font-weight: 800;
+  transition: background 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
 }
 
 .search--hero .search__submit:hover:not(:disabled) {
   background: var(--brass-bright);
   filter: none;
-  transform: translateY(-1px);
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--zine-paper-ink);
 }
 
 .search--hero .search__submit:active:not(:disabled) {
-  transform: translateY(0);
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--zine-paper-ink);
 }
 
-/* ---------- Коллаж героев: вырезки в бумажной рамке ---------- */
+/* Бумажная выпадашка под hero-поиском. */
+.search--hero .search__results {
+  border: 2px solid var(--zine-paper-ink);
+  border-radius: 2px;
+  background: var(--zine-paper);
+  color: var(--zine-paper-ink);
+  box-shadow: 5px 5px 0 var(--zine-shadow), 9px 9px 0 var(--zine-accent-2);
+}
+
+.search--hero .search__results-head {
+  color: color-mix(in srgb, var(--zine-paper-ink) 62%, var(--zine-paper));
+}
+
+.search--hero .search-result {
+  color: var(--zine-paper-ink);
+}
+
+.search--hero .search-result:hover,
+.search--hero .search-result:focus-visible {
+  background: color-mix(in srgb, var(--zine-accent-2) 18%, transparent);
+}
+
+.search--hero .search-result__main strong {
+  color: var(--zine-paper-ink);
+}
+
+.search--hero .search-result__main small {
+  color: color-mix(in srgb, var(--zine-paper-ink) 66%, var(--zine-paper));
+}
+
+.search--hero .search-result__avatar {
+  border: 2px solid var(--zine-paper-ink);
+  border-radius: 2px;
+  background: var(--zine-paper-2);
+}
+
+.search--hero .search-result__avatar--fallback {
+  color: var(--zine-paper-ink);
+}
+
+/* ---------- Коллаж героев: рваные вырезки, бумажная кромка, скотч ---------- */
 
 .home-hero__art {
   isolation: isolate;
 }
 
-/* Локальное халфтон-пятно строго позади карточек: круг со смещённым центром. */
+/* Крупный локальный halftone-круг позади карточек. */
 .home-hero__art::before {
   content: '';
   position: absolute;
-  top: -28px;
-  left: -2%;
+  top: -34px;
+  left: -4%;
   z-index: 0;
-  width: 88%;
+  width: 92%;
   aspect-ratio: 1;
-  border-radius: 50%;
+  border-radius: 0;
   background: radial-gradient(
       circle,
-      color-mix(in srgb, var(--ink) 46%, var(--brass) 14%) 1.6px,
-      transparent 2.1px
+      color-mix(in srgb, var(--zine-halftone-ink) 84%, transparent) var(--zine-halftone-dot),
+      transparent calc(var(--zine-halftone-dot) + 0.6px)
     )
-    0 0 / 8px 8px;
-  -webkit-mask-image: radial-gradient(circle, #000 0 36%, transparent 68%);
-  mask-image: radial-gradient(circle, #000 0 36%, transparent 68%);
-  opacity: 0.55;
+    0 0 / var(--zine-halftone-grid) var(--zine-halftone-grid);
+  -webkit-mask-image: radial-gradient(circle at 48% 45%, #000 0 34%, transparent 67%);
+  mask-image: radial-gradient(circle at 48% 45%, #000 0 34%, transparent 67%);
+  opacity: var(--zine-halftone-opacity);
+  transform: rotate(7deg);
+  mix-blend-mode: screen;
   pointer-events: none;
 }
 
-/* Маленькая печатная звёздочка-вспышка за коллажем, справа сверху. */
+/* Звезда-вспышка за коллажем. */
 .home-hero__art::after {
   content: '';
   position: absolute;
-  top: -8px;
-  right: 2%;
+  top: -18px;
+  right: -2%;
   z-index: 0;
-  width: 56px;
-  height: 56px;
-  background: color-mix(in srgb, var(--brass) 46%, transparent);
-  clip-path: polygon(
-    50% 0%,
-    59% 39%,
-    100% 50%,
-    59% 61%,
-    50% 100%,
-    41% 61%,
-    0% 50%,
-    41% 39%
-  );
-  opacity: 0.55;
+  width: 96px;
+  height: 96px;
+  background: var(--zine-accent-2);
+  clip-path: var(--zine-clip-burst);
+  filter: drop-shadow(3px 3px 0 var(--zine-shadow));
+  opacity: 0.92;
   transform: rotate(14deg);
   pointer-events: none;
 }
@@ -167,17 +732,52 @@ body {
   z-index: 1;
 }
 
+/* Рваная цветная подложка-оверпринт под карточками. */
+.hero-collage::before {
+  content: '';
+  position: absolute;
+  inset: 9% 3% 5% 10%;
+  z-index: 0;
+  background:
+    radial-gradient(
+        circle,
+        color-mix(in srgb, var(--zine-paper) 42%, transparent) 1.5px,
+        transparent 1.9px
+      )
+      0 0 / var(--zine-halftone-grid) var(--zine-halftone-grid),
+    color-mix(in srgb, var(--zine-accent-2) 84%, var(--zine-bg));
+  clip-path: polygon(
+    2% 5%,
+    96% 0,
+    100% 18%,
+    97% 36%,
+    100% 58%,
+    96% 82%,
+    88% 100%,
+    62% 97%,
+    42% 100%,
+    16% 96%,
+    0 82%,
+    4% 58%,
+    0 34%,
+    5% 18%
+  );
+  opacity: 0.9;
+  transform: rotate(-5deg);
+  pointer-events: none;
+}
+
 .hero-collage__card {
   /* видимые края нужны, чтобы скотч выступал за бумажную рамку */
   overflow: visible;
-  border: 4px solid var(--paper);
-  border-radius: 3px;
+  border: 5px solid var(--zine-paper);
+  border-radius: 1px;
   box-shadow:
-    0 0 0 1px rgba(18, 14, 8, 0.45),
-    0 20px 42px rgba(0, 0, 0, 0.5);
+    5px 5px 0 var(--zine-shadow),
+    9px 9px 0 color-mix(in srgb, var(--zine-accent-2) 76%, transparent);
   transition:
-    transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1),
-    box-shadow 0.3s ease;
+    transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1),
+    box-shadow 0.25s ease;
 }
 
 .hero-collage__card--1 {
@@ -192,153 +792,239 @@ body {
   transform: rotate(-2deg);
 }
 
+.hero-collage__card--1,
+.hero-collage__card--2,
+.hero-collage__card--3 {
+  transition:
+    transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1),
+    box-shadow 0.25s ease;
+}
+
 .hero-collage__shade {
   border-radius: inherit;
 }
 
-.home-hero__art:hover .hero-collage__card,
-.home-hero__art:hover .hero-collage__card--1,
-.home-hero__art:hover .hero-collage__card--2,
-.home-hero__art:hover .hero-collage__card--3 {
-  border-color: var(--paper);
+.hero-collage__card figcaption {
+  z-index: 5;
+}
+
+.home-hero__art:hover .hero-collage__card {
+  border-color: var(--zine-paper);
   box-shadow:
-    0 0 0 1px rgba(18, 14, 8, 0.45),
-    0 26px 48px rgba(0, 0, 0, 0.56);
+    5px 5px 0 var(--zine-shadow),
+    9px 9px 0 var(--zine-accent-2);
 }
 
 .home-hero__art:hover .hero-collage__card--1 {
-  transform: rotate(-5deg) translateY(-4px);
+  transform: rotate(-5deg) translateY(-3px);
 }
 
 .home-hero__art:hover .hero-collage__card--2 {
-  transform: rotate(5.5deg) translate(3px, -4px);
+  transform: rotate(5.5deg) translate(2px, -3px);
 }
 
 .home-hero__art:hover .hero-collage__card--3 {
-  transform: rotate(-1deg) translateY(3px);
+  transform: rotate(-1deg) translateY(2px);
 }
 
 .home-hero__art:hover .hero-collage__art {
-  transform: scale(1.02);
+  transform: scale(1.015);
 }
 
-/* Полупрозрачный скотч поверх верхней кромки вырезки. */
+.hero-collage__art {
+  filter: contrast(1.06) saturate(1.04) drop-shadow(0 12px 18px rgba(0, 0, 0, 0.45));
+}
+
+/* Полупрозрачный скотч с рваными концами поверх верхней кромки вырезки. */
 .hero-collage__card::before {
   content: '';
   position: absolute;
-  top: -10px;
+  top: -11px;
   right: auto;
   bottom: auto;
   left: 50%;
-  z-index: 4;
-  width: 44%;
-  height: 18px;
-  border: 1px solid rgba(30, 24, 14, 0.24);
+  z-index: 6;
+  width: 46%;
+  height: 20px;
+  border: 1px solid var(--zine-tape-edge);
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.22), transparent 58%),
-    color-mix(in srgb, var(--paper) 58%, transparent);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
+    repeating-linear-gradient(90deg, transparent 0 5px, rgba(255, 255, 255, 0.12) 5px 6px),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.28), transparent 58%),
+    color-mix(in srgb, var(--zine-tape) 78%, transparent);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  clip-path: var(--zine-clip-tape);
   transform: translateX(-50%) rotate(-2.5deg);
   pointer-events: none;
 }
 
 .hero-collage__card--1::before {
-  left: 46%;
-  width: 42%;
-  transform: translateX(-50%) rotate(-3.5deg);
+  left: 44%;
+  width: 44%;
+  transform: translateX(-50%) rotate(-4deg);
 }
 
 .hero-collage__card--2::before {
-  left: 54%;
-  width: 34%;
-  transform: translateX(-50%) rotate(3deg);
+  left: 56%;
+  width: 36%;
+  transform: translateX(-50%) rotate(3.5deg);
 }
 
 .hero-collage__card--3::before {
   left: 52%;
-  width: 48%;
-  height: 16px;
+  width: 50%;
+  height: 18px;
   transform: translateX(-50%) rotate(-1.5deg);
 }
 
 .hero-collage__card::after {
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.2);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.28);
 }
 
-/* Номер — просто янтарный текст, без плашки. */
+/* Номер — янтарный штамп без плашки. */
 .hero-collage__index {
   padding: 0;
   background: none;
   color: var(--brass-bright);
-  font-weight: 700;
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
+  font-weight: 800;
+  text-shadow:
+    1px 1px 0 var(--zine-shadow),
+    0 2px 10px rgba(0, 0, 0, 0.85);
   box-shadow: none;
 }
 
 .hero-collage__name {
-  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.75);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  text-transform: uppercase;
+  text-shadow:
+    1px 1px 0 var(--zine-shadow),
+    0 2px 14px rgba(0, 0, 0, 0.8);
+}
+
+.hero-collage__role {
+  color: color-mix(in srgb, var(--zine-paper) 78%, transparent);
 }
 
 .hero-collage__ring {
   z-index: 0;
-  border-style: dashed;
-  opacity: 0.65;
+  border: 0;
+  border-radius: 0;
+  background: var(--brass);
+  clip-path: var(--zine-clip-burst);
+  opacity: 0.82;
   pointer-events: none;
 }
 
-/* Стикер-плашка: тонкая рамка и тёмная заливка. */
-.hero-collage__stamp {
-  border: 1px solid color-mix(in srgb, var(--brass) 48%, transparent);
-  border-radius: 4px;
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--ink) 6%, transparent), transparent),
-    color-mix(in srgb, var(--bg) 88%, transparent);
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
-  font-weight: 600;
+.hero-collage__ring--one {
+  top: 10px;
+  left: -38px;
+  width: 120px;
+  height: 120px;
+  transform: rotate(14deg);
 }
 
-/* ---------- Полоса режимов ---------- */
+.hero-collage__ring--two {
+  right: -24px;
+  bottom: 104px;
+  width: 82px;
+  height: 82px;
+  background: var(--zine-accent-2);
+  transform: rotate(-18deg);
+}
+
+/* Стикер-плашка: рваная бумажная наклейка с рукописной подписью. */
+.hero-collage__stamp {
+  right: -8px;
+  bottom: 112px;
+  padding: 8px 15px;
+  border: 1px solid var(--zine-tape-edge);
+  border-radius: 0;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.24), transparent 55%),
+    var(--zine-paper);
+  color: var(--zine-paper-ink);
+  font-family: var(--zine-font-hand);
+  font-style: italic;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0;
+  box-shadow: 3px 3px 0 var(--zine-shadow);
+  backdrop-filter: none;
+  clip-path: polygon(0 8%, 5% 0, 48% 4%, 96% 0, 100% 12%, 98% 88%, 94% 100%, 52% 96%, 6% 100%, 0 86%);
+  transform: rotate(-3.5deg);
+}
+
+/* ---------- Полоса режимов: бумажная газетная лента ---------- */
 
 .home-marquee {
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-  background: none;
-  color: var(--muted);
-  letter-spacing: 0.16em;
+  border-top: 2px solid var(--zine-shadow);
+  border-bottom: 2px solid var(--zine-shadow);
+  background: var(--zine-paper);
+  color: var(--zine-paper-ink);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  transform: rotate(-0.4deg);
+}
+
+.home-marquee span:nth-child(3n + 1) {
+  color: var(--zine-paper-ink);
 }
 
 .home-marquee i {
-  color: var(--brass);
-  font-size: 9px;
+  color: var(--zine-accent-2);
+  font-size: 11px;
 }
 
-/* ---------- Карточки сводки: тонкая рамка и скотч ---------- */
+/* ---------- Карточки сводки: тёмные вырезки со скотчем ---------- */
 
 .home-dash__card {
   overflow: visible;
-  border: 1px solid var(--line-strong);
-  border-radius: 8px;
+  border: 2px solid var(--zine-frame-soft);
+  border-radius: 1px;
   background:
-    linear-gradient(180deg, color-mix(in srgb, var(--panel-2) 88%, transparent), color-mix(in srgb, var(--bg-2) 94%, transparent));
-  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.24);
+    radial-gradient(240px 160px at 100% 0%, color-mix(in srgb, var(--zine-accent-2) 16%, transparent), transparent 72%),
+    linear-gradient(180deg, var(--panel-2), var(--panel));
+  box-shadow:
+    4px 4px 0 var(--zine-shadow),
+    7px 7px 0 color-mix(in srgb, var(--zine-accent-2) 55%, transparent);
   font-variant-numeric: tabular-nums;
+}
+
+/* Нижняя кромка — полоса растра, не перекрывает текст. */
+.home-dash__card::after {
+  content: '';
+  position: absolute;
+  right: 10px;
+  bottom: 0;
+  left: 10px;
+  height: 5px;
+  background: radial-gradient(
+      circle,
+      color-mix(in srgb, var(--zine-halftone-ink) 80%, transparent) 1.2px,
+      transparent 1.55px
+    )
+    0 0 / 7px 7px;
+  opacity: 0.45;
+  pointer-events: none;
 }
 
 /* .panel::before — верхняя подсветка; заменяем её на полоску скотча. */
 .home-dash__card::before {
   content: '';
   position: absolute;
-  top: -9px;
+  top: -10px;
   right: auto;
+  bottom: auto;
   left: 22px;
   z-index: 3;
-  width: 46px;
-  height: 16px;
+  width: 50px;
+  height: 18px;
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.2), transparent 58%),
-    color-mix(in srgb, var(--paper) 68%, transparent);
-  border: 1px solid rgba(30, 24, 14, 0.25);
-  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.22);
+    linear-gradient(180deg, rgba(255, 255, 255, 0.26), transparent 58%),
+    color-mix(in srgb, var(--zine-tape) 76%, transparent);
+  border: 1px solid var(--zine-tape-edge);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.24);
+  clip-path: var(--zine-clip-tape);
   transform: rotate(-2.5deg);
   pointer-events: none;
 }
@@ -346,59 +1032,289 @@ body {
 .home-dash__card:nth-child(2n)::before {
   right: 24px;
   left: auto;
-  width: 38px;
+  width: 40px;
   transform: rotate(3deg);
 }
 
 .home-dash__card:nth-child(3n)::before {
   left: 50%;
-  width: 52px;
-  height: 15px;
+  width: 56px;
+  height: 16px;
   transform: translateX(-50%) rotate(-1.5deg);
 }
 
 .home-dash__card:nth-child(4n)::before {
   left: 30px;
-  width: 42px;
+  width: 44px;
   transform: rotate(2deg);
 }
 
+.home-dash__card .panel__eyebrow {
+  margin: 0;
+  color: var(--zine-accent-2);
+  font-family: var(--zine-font-hand);
+  font-style: italic;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.home-dash__card--link {
+  transition: border-color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
+}
+
 .home-dash__card--link:hover {
-  border-color: color-mix(in srgb, var(--brass) 52%, transparent);
+  border-color: var(--zine-accent-2);
+  transform: translate(-2px, -2px);
+  box-shadow:
+    6px 6px 0 var(--zine-shadow),
+    9px 9px 0 var(--zine-shadow-accent);
+}
+
+.home-dash__title {
+  font-weight: 800;
+  letter-spacing: -0.045em;
+}
+
+.home-dash__link {
+  border-radius: 0;
+}
+
+.home-dash__link:hover {
+  background: color-mix(in srgb, var(--zine-accent-2) 12%, transparent);
+  color: var(--brass-bright);
 }
 
 .home-dash__link small {
   font-variant-numeric: tabular-nums;
 }
 
-/* ---------- Внутренние страницы: лёгкие печатные штрихи ---------- */
+/* ---------- Возможности: коллажные карточки с штампованными иконками ---------- */
 
-.arena-hero,
-.match-hero {
-  border-bottom: 1px solid var(--line);
+.feature-card {
+  overflow: visible;
+  isolation: isolate;
+  border: 2px solid var(--zine-frame-soft);
+  border-radius: 2px;
+  background:
+    radial-gradient(320px 180px at 100% 0%, color-mix(in srgb, var(--zine-accent-2) 12%, transparent), transparent 72%),
+    linear-gradient(180deg, var(--panel-2), var(--panel));
+  box-shadow:
+    4px 4px 0 var(--zine-shadow),
+    7px 7px 0 color-mix(in srgb, var(--zine-accent-2) 48%, transparent);
+  transition: border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
 }
 
-.panel__eyebrow,
-.arena-hero .eyebrow {
-  letter-spacing: 0.2em;
+.feature-card > * {
+  position: relative;
+  z-index: 1;
 }
 
-/* Крестик-метка у левого края шапок разделов; только на широких экранах. */
+/* Уголок-растр в правом верхнем углу, строго за контентом. */
+.feature-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 0;
+  width: 120px;
+  height: 120px;
+  background: radial-gradient(
+      circle,
+      color-mix(in srgb, var(--zine-halftone-ink) 78%, transparent) 1.5px,
+      transparent 1.9px
+    )
+    0 0 / var(--zine-halftone-grid) var(--zine-halftone-grid);
+  -webkit-mask-image: linear-gradient(225deg, #000 0 18%, transparent 68%);
+  mask-image: linear-gradient(225deg, #000 0 18%, transparent 68%);
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+/* Рваная цветная нашлёпка в углу. */
+.feature-card::after {
+  content: '';
+  position: absolute;
+  right: -14px;
+  bottom: -14px;
+  z-index: 0;
+  width: 86px;
+  height: 86px;
+  border: 0;
+  background: var(--zine-accent-2);
+  clip-path: var(--zine-clip-burst);
+  opacity: 0.36;
+  transform: rotate(18deg);
+  transition: transform 0.35s ease, opacity 0.3s ease;
+  pointer-events: none;
+}
+
+.feature-card:hover {
+  border-color: var(--zine-accent-2);
+  transform: translate(-2px, -2px) rotate(-0.35deg);
+  box-shadow:
+    6px 6px 0 var(--zine-shadow),
+    10px 10px 0 var(--zine-accent-2);
+}
+
+.feature-card:hover::after {
+  transform: rotate(34deg) scale(1.08);
+  opacity: 0.5;
+}
+
+.feature-card__icon {
+  width: 48px;
+  height: 48px;
+  border: 2px solid var(--zine-paper-ink);
+  border-radius: 1px;
+  background: var(--zine-paper);
+  color: var(--zine-paper-ink);
+  box-shadow: 3px 3px 0 var(--zine-accent-2);
+  transform: rotate(-3deg);
+}
+
+.feature-card__num {
+  font-family: var(--zine-font-hand);
+  font-style: italic;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--zine-accent-2);
+  transform: rotate(-4deg);
+}
+
+.feature-card h3 {
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  text-transform: uppercase;
+  color: var(--zine-ink);
+}
+
+.feature-card p {
+  color: var(--muted);
+}
+
+.feature-card--link:hover h3 {
+  color: var(--brass-bright);
+}
+
+/* ---------- CTA: бумажный постер на тёмной стене ---------- */
+
+.home-cta__inner {
+  overflow: hidden;
+  border: 2px solid var(--zine-shadow);
+  border-radius: 2px;
+  background: var(--zine-paper);
+  color: var(--zine-paper-ink);
+  box-shadow:
+    7px 7px 0 var(--zine-shadow),
+    12px 12px 0 var(--zine-accent-2);
+}
+
+.home-cta__inner > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Крупный halftone-круг, въехавший в правый верхний угол постера. */
+.home-cta__inner::before {
+  content: '';
+  position: absolute;
+  top: -90px;
+  right: -70px;
+  z-index: 0;
+  width: 300px;
+  height: 300px;
+  border-radius: 50%;
+  background: radial-gradient(
+      circle,
+      color-mix(in srgb, var(--zine-accent-2) 82%, transparent) 1.9px,
+      transparent 2.25px
+    )
+    0 0 / 10px 10px;
+  -webkit-mask-image: radial-gradient(circle, #000 0 36%, transparent 68%);
+  mask-image: radial-gradient(circle, #000 0 36%, transparent 68%);
+  opacity: 0.5;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+
+/* Полоска скотча поверх верхней кромки постера. */
+.home-cta__inner::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 15%;
+  z-index: 2;
+  width: 112px;
+  height: 22px;
+  border: 1px solid var(--zine-tape-edge);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.3), transparent 58%),
+    var(--zine-tape);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  clip-path: var(--zine-clip-tape);
+  transform: rotate(-3deg);
+  pointer-events: none;
+}
+
+.home-cta__inner .eyebrow {
+  color: var(--zine-paper-ink);
+}
+
+.home-cta__inner .eyebrow__line {
+  background: var(--zine-accent-2);
+}
+
+.home-cta__inner .section-title {
+  color: var(--zine-paper-ink);
+  text-shadow: 3px 3px 0 color-mix(in srgb, var(--zine-accent-2) 72%, transparent);
+}
+
+.home-cta__inner .btn--primary {
+  border-color: var(--zine-paper-ink);
+  background: var(--zine-paper-ink);
+  color: var(--zine-paper);
+  box-shadow: 3px 3px 0 var(--zine-accent-2);
+}
+
+.home-cta__inner .btn--primary:hover {
+  background: var(--brass);
+  color: var(--zine-paper-ink);
+}
+
+.home-cta__inner .btn--ghost {
+  border-color: var(--zine-paper-ink);
+  background: transparent;
+  color: var(--zine-paper-ink);
+  box-shadow: 3px 3px 0 var(--zine-accent-2);
+}
+
+.home-cta__inner .btn--ghost:hover {
+  border-color: var(--zine-paper-ink);
+  background: color-mix(in srgb, var(--zine-paper-ink) 10%, transparent);
+  color: var(--zine-paper-ink);
+}
+
+/* ---------- Печатные метки по краям шапок разделов ---------- */
+
 .arena-hero::after,
 .match-hero::after {
   content: '';
   position: absolute;
   top: 50%;
   left: 20px;
+  z-index: 0;
   display: none;
-  width: 28px;
-  height: 28px;
-  margin-top: -14px;
-  opacity: 0.38;
+  width: 30px;
+  height: 30px;
+  margin-top: -15px;
+  opacity: 0.5;
   background:
-    linear-gradient(var(--brass), var(--brass)) center / 1px 100% no-repeat,
-    linear-gradient(var(--brass), var(--brass)) center / 100% 1px no-repeat,
-    radial-gradient(circle, transparent 0 54%, color-mix(in srgb, var(--brass) 75%, transparent) 56% 64%, transparent 66%)
+    linear-gradient(var(--zine-accent-2), var(--zine-accent-2)) center / 1px 100% no-repeat,
+    linear-gradient(var(--zine-accent-2), var(--zine-accent-2)) center / 100% 1px no-repeat,
+    radial-gradient(circle, transparent 0 54%, color-mix(in srgb, var(--zine-accent-2) 80%, transparent) 56% 64%, transparent 66%)
       center / 100% 100% no-repeat;
   pointer-events: none;
 }
@@ -414,103 +1330,252 @@ body {
   }
 }
 
-/* ---------- Уважение к reduced motion ---------- */
+/* ---------- Reduced motion ---------- */
 
 @media (prefers-reduced-motion: reduce) {
+  .home-title {
+    transform: none;
+  }
+
   .home-hero__art:hover .hero-collage__card--1 {
     transform: rotate(-4deg);
     box-shadow:
-      0 0 0 1px rgba(18, 14, 8, 0.45),
-      0 20px 42px rgba(0, 0, 0, 0.5);
+      5px 5px 0 var(--zine-shadow),
+      9px 9px 0 color-mix(in srgb, var(--zine-accent-2) 76%, transparent);
   }
 
   .home-hero__art:hover .hero-collage__card--2 {
     transform: rotate(4.5deg);
     box-shadow:
-      0 0 0 1px rgba(18, 14, 8, 0.45),
-      0 20px 42px rgba(0, 0, 0, 0.5);
+      5px 5px 0 var(--zine-shadow),
+      9px 9px 0 color-mix(in srgb, var(--zine-accent-2) 76%, transparent);
   }
 
   .home-hero__art:hover .hero-collage__card--3 {
     transform: rotate(-2deg);
     box-shadow:
-      0 0 0 1px rgba(18, 14, 8, 0.45),
-      0 20px 42px rgba(0, 0, 0, 0.5);
+      5px 5px 0 var(--zine-shadow),
+      9px 9px 0 color-mix(in srgb, var(--zine-accent-2) 76%, transparent);
   }
 
   .home-hero__art:hover .hero-collage__art {
     transform: none;
   }
 
-  .search--hero .search__submit:hover:not(:disabled) {
+  .search--hero .search__bar {
     transform: none;
+  }
+
+  .search--hero .search__submit:hover:not(:disabled),
+  .search--hero .search__submit:active:not(:disabled),
+  .btn:hover,
+  .feature-card:hover,
+  .home-dash__card--link:hover,
+  .arena-card:hover,
+  .patch-card:hover,
+  .shop-item:hover {
+    transform: none;
+  }
+
+  .feature-card:hover::after {
+    transform: rotate(18deg);
   }
 }
 
 /* ---------- Адаптив ---------- */
 
 @media (max-width: 1040px) {
+  /* На планшете и телефоне фон-растр справа убираем, чтобы не лез под текст. */
+  .home-hero__glow {
+    display: none;
+  }
+
   .home-hero__art::before {
     left: 0;
-    width: 84%;
-    opacity: 0.48;
+    width: 86%;
+    opacity: calc(var(--zine-halftone-opacity) * 0.72);
   }
 }
 
 @media (max-width: 720px) {
+  body::after {
+    display: none;
+  }
+
+  .home-hero::before,
+  .home-hero::after,
+  .arena-hero::before,
+  .match-hero::before {
+    display: none;
+  }
+
+  .home-title {
+    transform: none;
+    text-shadow: 2px 2px 0 var(--zine-shadow);
+  }
+
+  .home-title span {
+    text-shadow:
+      2px 2px 0 var(--zine-accent-2),
+      4px 4px 0 var(--zine-shadow);
+  }
+
+  .home-lead {
+    padding-left: 12px;
+  }
+
+  .search--hero .search__bar {
+    box-shadow:
+      3px 3px 0 var(--zine-shadow),
+      6px 6px 0 color-mix(in srgb, var(--zine-accent-2) 82%, transparent);
+    transform: none;
+  }
+
+  .search--hero .search__bar:focus-within {
+    box-shadow:
+      3px 3px 0 var(--zine-shadow),
+      6px 6px 0 var(--zine-accent-2);
+  }
+
   .hero-collage__card {
     border-width: 4px;
+    box-shadow:
+      3px 3px 0 var(--zine-shadow),
+      5px 5px 0 color-mix(in srgb, var(--zine-accent-2) 76%, transparent);
   }
 
   .hero-collage__card::before {
     top: -8px;
-    width: 38%;
-    height: 13px;
+    width: 40%;
+    height: 14px;
   }
 
   .hero-collage__card--1::before {
-    width: 38%;
+    width: 40%;
   }
 
   .hero-collage__card--2::before {
-    width: 30%;
+    width: 32%;
   }
 
   .hero-collage__card--3::before {
-    width: 42%;
-    height: 12px;
-  }
-
-  .home-dash__card::before {
-    top: -7px;
-    left: 16px;
-    width: 38px;
+    width: 44%;
     height: 13px;
-  }
-
-  .home-dash__card:nth-child(2n)::before {
-    right: 16px;
-    left: auto;
-    width: 32px;
-  }
-
-  .home-dash__card:nth-child(3n)::before {
-    left: 50%;
-    width: 42px;
   }
 
   .home-hero__art::before {
     top: -8px;
     left: 2%;
     width: 88%;
-    background-size: 7px 7px;
-    opacity: 0.5;
+    opacity: calc(var(--zine-halftone-opacity) * 0.65);
   }
 
   .home-hero__art::after {
     top: -10px;
     right: 0;
+    width: 56px;
+    height: 56px;
+  }
+
+  .hero-collage__ring--one {
+    left: -26px;
+    width: 86px;
+    height: 86px;
+  }
+
+  .hero-collage__ring--two {
+    right: -14px;
+    bottom: 86px;
+    width: 60px;
+    height: 60px;
+  }
+
+  .hero-collage__stamp {
+    right: 4px;
+    bottom: 74px;
+    padding: 6px 10px;
+    font-size: 11.5px;
+  }
+
+  .home-marquee {
+    transform: none;
+  }
+
+  .home-dash__card {
+    box-shadow:
+      3px 3px 0 var(--zine-shadow),
+      5px 5px 0 color-mix(in srgb, var(--zine-accent-2) 55%, transparent);
+  }
+
+  .home-dash__card::before {
+    top: -7px;
+    left: 16px;
     width: 40px;
-    height: 40px;
+    height: 14px;
+  }
+
+  .home-dash__card:nth-child(2n)::before {
+    right: 16px;
+    left: auto;
+    width: 34px;
+  }
+
+  .home-dash__card:nth-child(3n)::before {
+    left: 50%;
+    width: 44px;
+  }
+
+  .feature-card {
+    box-shadow:
+      3px 3px 0 var(--zine-shadow),
+      5px 5px 0 color-mix(in srgb, var(--zine-accent-2) 48%, transparent);
+  }
+
+  .feature-card::before {
+    width: 90px;
+    height: 90px;
+  }
+
+  .feature-card::after {
+    width: 64px;
+    height: 64px;
+  }
+
+  .home-cta__inner {
+    box-shadow:
+      4px 4px 0 var(--zine-shadow),
+      7px 7px 0 var(--zine-accent-2);
+  }
+
+  .home-cta__inner::before {
+    top: -60px;
+    right: -80px;
+    width: 220px;
+    height: 220px;
+    opacity: 0.35;
+  }
+
+  .home-cta__inner::after {
+    top: 0;
+    left: 12%;
+    width: 76px;
+    height: 17px;
+  }
+
+  .home-cta__inner .section-title {
+    text-shadow: 2px 2px 0 color-mix(in srgb, var(--zine-accent-2) 72%, transparent);
+  }
+
+  .panel,
+  .arena-card,
+  .patch-card,
+  .shop-item,
+  .arena-kpi > div,
+  .match-score {
+    box-shadow: 3px 3px 0 var(--zine-shadow);
+  }
+
+  .meta-tier {
+    box-shadow: 2px 2px 0 var(--zine-shadow);
   }
 }
