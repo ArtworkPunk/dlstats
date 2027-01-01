@@ -102,6 +102,7 @@ export interface MetaItemRow {
   id: number;
   name: string;
   slot: string;
+  image: string;
   winrate: number;
   matches: number;
   avgBuyRelative: number;
@@ -122,6 +123,7 @@ export function buildItemMeta(
       id: stat.item_id,
       name: meta.n,
       slot: meta.s,
+      image: meta.i,
       winrate: stat.wins / stat.matches,
       matches: stat.matches,
       avgBuyRelative: stat.avg_buy_time_relative ?? 0,

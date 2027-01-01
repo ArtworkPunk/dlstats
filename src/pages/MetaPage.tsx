@@ -538,6 +538,13 @@ export function MetaPage() {
                           <td className="meta-rank">{String(index + 1).padStart(2, '0')}</td>
                           <td>
                             <a className="meta-item-link" href="#/items">
+                              <span className={`shop-art meta-item-art shop-art--${row.slot}`}>
+                                {row.image ? (
+                                  <img src={row.image} alt="" loading="lazy" referrerPolicy="no-referrer" />
+                                ) : (
+                                  <i>{row.name.slice(0, 1)}</i>
+                                )}
+                              </span>
                               {row.name}
                             </a>
                           </td>

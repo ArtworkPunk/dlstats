@@ -2230,7 +2230,7 @@ button.item-tree__ref:hover {
   font-size: 11.5px;
 }
 
-.meta-tier li > span {
+.meta-tier li > span:not(.hero-avatar) {
   flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
@@ -2253,8 +2253,21 @@ button.item-tree__ref:hover {
 }
 
 .meta-item-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   color: var(--ink-soft);
   font-weight: 600;
+}
+
+.meta-item-art {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+}
+
+.meta-item-art i {
+  font-size: 13px;
 }
 
 .meta-item-link:hover {
