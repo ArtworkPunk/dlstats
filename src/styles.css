@@ -3,6 +3,7 @@
 @import './styles/player.css';
 @import './styles/match.css';
 @import './styles/arena.css';
+@import './styles/halftone.css';
 
 @media (prefers-reduced-motion: reduce) {
   html {
