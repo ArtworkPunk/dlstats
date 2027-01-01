@@ -26,6 +26,7 @@
   --zine-halftone-opacity: 0.52;
   --zine-halftone-bg-opacity: 0.24;
   --zine-noise-opacity: 0.06;
+  --zine-art-opacity: 0.9;
   --zine-frame: #e6d2ac;
   --zine-frame-soft: rgba(232, 213, 176, 0.3);
   --zine-frame-strong: rgba(242, 229, 201, 0.62);
@@ -71,6 +72,7 @@
   --zine-halftone-opacity: 0.56;
   --zine-halftone-bg-opacity: 0.3;
   --zine-noise-opacity: 0.07;
+  --zine-art-opacity: 0.82;
   --zine-frame: #d5e4b4;
   --zine-frame-soft: rgba(213, 228, 180, 0.3);
   --zine-frame-strong: rgba(233, 242, 236, 0.6);
@@ -96,6 +98,7 @@
   --zine-halftone-opacity: 0.54;
   --zine-halftone-bg-opacity: 0.28;
   --zine-noise-opacity: 0.075;
+  --zine-art-opacity: 0.86;
   --zine-frame: #f1cbb6;
   --zine-frame-soft: rgba(241, 203, 182, 0.3);
   --zine-frame-strong: rgba(245, 235, 228, 0.6);
@@ -121,6 +124,7 @@
   --zine-halftone-opacity: 0.48;
   --zine-halftone-bg-opacity: 0.22;
   --zine-noise-opacity: 0.055;
+  --zine-art-opacity: 0.86;
   --zine-frame: #d5d2ef;
   --zine-frame-soft: rgba(213, 210, 239, 0.3);
   --zine-frame-strong: rgba(232, 239, 250, 0.6);
@@ -156,26 +160,136 @@ body::before {
   opacity: var(--zine-noise-opacity);
 }
 
-/* Гигантский halftone-растр у правого края — строго за контентом. */
-body::after {
-  content: '';
-  position: fixed;
+/* ---------- Фон: тематические панно Deadlock во всю ширину страницы ---------- */
+
+.zine-bg {
+  position: absolute;
   inset: 0;
-  z-index: 0;
+  z-index: -1;
+  overflow: hidden;
   pointer-events: none;
-  opacity: var(--zine-halftone-bg-opacity);
-  background-image: radial-gradient(
-    circle,
-    var(--zine-halftone-ink) var(--zine-halftone-dot),
-    transparent calc(var(--zine-halftone-dot) + 0.6px)
+}
+
+/* Три полноширинных рваных оттиска друг под другом: при прокрутке сцена меняется. */
+.zine-bg__poster {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 36%;
+  margin: 0;
+  overflow: hidden;
+  opacity: var(--zine-art-opacity);
+  clip-path: polygon(
+    0% 1.8%,
+    4% 0.8%,
+    9% 2.2%,
+    16% 0.6%,
+    24% 2.4%,
+    32% 0.8%,
+    40% 2.2%,
+    49% 0.4%,
+    58% 2.4%,
+    66% 0.8%,
+    74% 2.2%,
+    83% 0.6%,
+    91% 2.4%,
+    96% 0.8%,
+    100% 1.8%,
+    100% 98.2%,
+    96% 99.4%,
+    90% 97.8%,
+    83% 99.6%,
+    75% 98.2%,
+    66% 99.8%,
+    58% 98%,
+    49% 99.4%,
+    41% 98%,
+    32% 99.8%,
+    24% 98.2%,
+    16% 99.6%,
+    9% 98%,
+    4% 99.4%,
+    0% 98.2%
   );
-  background-size: var(--zine-halftone-grid) var(--zine-halftone-grid);
-  -webkit-mask-image:
-    radial-gradient(circle at 100% 12%, #000 0 17vw, transparent 31vw),
-    radial-gradient(circle at 100% 86%, #000 0 13vw, transparent 27vw);
-  mask-image:
-    radial-gradient(circle at 100% 12%, #000 0 17vw, transparent 31vw),
-    radial-gradient(circle at 100% 86%, #000 0 13vw, transparent 27vw);
+  pointer-events: none;
+}
+
+.zine-bg__poster img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: grayscale(1) contrast(1.22) brightness(1.04);
+  transform: scale(1.05);
+  animation: zine-panel-pan 36s ease-in-out infinite alternate;
+  user-select: none;
+}
+
+@keyframes zine-panel-pan {
+  from {
+    transform: scale(1.05) translate3d(-1.2%, -0.6%, 0);
+  }
+  to {
+    transform: scale(1.07) translate3d(1.2%, 0.6%, 0);
+  }
+}
+
+/* Двухцветная шелкография: тема задаёт тон, картинка — свет и тень. */
+.zine-bg__poster::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(135deg, var(--brass) 0%, var(--zine-accent-2) 100%);
+  mix-blend-mode: color;
+  opacity: 0.92;
+  pointer-events: none;
+}
+
+/* Тёмная вуаль, растр и растяжка по краям: текст и таблицы остаются читаемыми. */
+.zine-bg__poster::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background:
+    radial-gradient(circle, rgba(0, 0, 0, 0.5) 1.2px, transparent 1.55px) 0 0 / 6px 6px,
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--zine-bg) 70%, transparent) 0%,
+      color-mix(in srgb, var(--zine-bg) 56%, transparent) 42%,
+      color-mix(in srgb, var(--zine-bg) 56%, transparent) 60%,
+      color-mix(in srgb, var(--zine-bg) 74%, transparent) 100%
+    );
+  pointer-events: none;
+}
+
+.zine-bg__poster--one {
+  top: 0;
+}
+
+.zine-bg__poster--one img {
+  object-position: 50% 32%;
+  animation-duration: 34s;
+}
+
+.zine-bg__poster--two {
+  top: 32%;
+}
+
+.zine-bg__poster--two img {
+  object-position: 50% 48%;
+  animation-direction: alternate-reverse;
+  animation-duration: 40s;
+}
+
+.zine-bg__poster--three {
+  top: 64%;
+}
+
+.zine-bg__poster--three img {
+  object-position: 50% 30%;
+  animation-delay: -8s;
 }
 
 /* ---------- Общая типографика: постерный гротеск и рукописные пометки ---------- */
@@ -201,6 +315,7 @@ body::after {
   letter-spacing: 0.01em;
   text-transform: none;
   color: var(--zine-accent-2);
+  text-shadow: 0 1px 8px var(--zine-shadow), 0 0 2px var(--zine-shadow);
 }
 
 .eyebrow__line {
@@ -214,7 +329,8 @@ body::after {
   font-family: 'Playfair Display Variable', 'Playfair Display', Georgia, serif;
   font-style: italic;
   font-size: 15.5px;
-  color: var(--zine-muted);
+  color: var(--ink-soft);
+  text-shadow: 0 1px 10px var(--zine-shadow), 0 0 3px var(--zine-shadow);
 }
 
 /* ---------- Шапка и подвал ---------- */
@@ -434,31 +550,19 @@ body::after {
 .match-hero {
   border-bottom: 2px solid var(--zine-frame-soft);
   background:
-    radial-gradient(620px 340px at 100% -20%, color-mix(in srgb, var(--zine-accent-2) 20%, transparent), transparent 68%),
-    radial-gradient(680px 360px at 0% -10%, color-mix(in srgb, var(--brass) 16%, transparent), transparent 68%),
-    linear-gradient(180deg, var(--zine-bg-2), var(--zine-bg));
+    radial-gradient(620px 340px at 100% -20%, color-mix(in srgb, var(--zine-accent-2) 18%, transparent), transparent 68%),
+    radial-gradient(680px 360px at 0% -10%, color-mix(in srgb, var(--brass) 14%, transparent), transparent 68%),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--zine-bg-2) 80%, transparent),
+      color-mix(in srgb, var(--zine-bg) 88%, transparent)
+    );
 }
 
+/* Фоновое панно уже содержит растр — локальный круг убираем. */
 .arena-hero::before,
 .match-hero::before {
-  content: '';
-  position: absolute;
-  top: -96px;
-  right: -52px;
-  z-index: 0;
-  width: 360px;
-  height: 360px;
-  border-radius: 50%;
-  background: radial-gradient(
-      circle,
-      color-mix(in srgb, var(--zine-halftone-ink) 85%, transparent) var(--zine-halftone-dot),
-      transparent calc(var(--zine-halftone-dot) + 0.6px)
-    )
-    0 0 / var(--zine-halftone-grid) var(--zine-halftone-grid);
-  -webkit-mask-image: radial-gradient(circle, #000 0 34%, transparent 68%);
-  mask-image: radial-gradient(circle, #000 0 34%, transparent 68%);
-  opacity: var(--zine-halftone-opacity);
-  pointer-events: none;
+  content: none;
 }
 
 .arena-hero > .container,
@@ -492,6 +596,13 @@ body::after {
 
 .home-hero {
   border-bottom: 2px solid var(--zine-frame-soft);
+  /* Затемняем левую часть под заголовком, справа оставляем место для арта. */
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--zine-bg) 88%, transparent) 0%,
+    color-mix(in srgb, var(--zine-bg) 62%, transparent) 42%,
+    color-mix(in srgb, var(--zine-bg) 12%, transparent) 100%
+  );
   box-shadow: 0 5px 0 var(--zine-shadow);
 }
 
@@ -522,24 +633,9 @@ body::after {
   right: 20px;
 }
 
-/* Большое halftone-пятно за правой частью hero; на узких экранах прячется. */
+/* Полноширинные панно уже дают объём; отдельное пятно не нужно. */
 .home-hero__glow {
-  top: -120px;
-  right: -190px;
-  width: 720px;
-  height: 720px;
-  border-radius: 0;
-  background: radial-gradient(
-      circle,
-      color-mix(in srgb, var(--zine-halftone-ink) 82%, transparent) var(--zine-halftone-dot),
-      transparent calc(var(--zine-halftone-dot) + 0.6px)
-    )
-    0 0 / var(--zine-halftone-grid) var(--zine-halftone-grid);
-  -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 0 32%, transparent 66%);
-  mask-image: radial-gradient(circle at 50% 50%, #000 0 32%, transparent 66%);
-  opacity: calc(var(--zine-halftone-opacity) * 0.72);
-  transform: rotate(-8deg);
-  mix-blend-mode: screen;
+  display: none;
 }
 
 .home-title {
@@ -687,28 +783,9 @@ body::after {
   isolation: isolate;
 }
 
-/* Крупный локальный halftone-круг позади карточек. */
+/* Полноширинное панно уже даёт растр — второй круг позади коллажа не нужен. */
 .home-hero__art::before {
-  content: '';
-  position: absolute;
-  top: -34px;
-  left: -4%;
-  z-index: 0;
-  width: 92%;
-  aspect-ratio: 1;
-  border-radius: 0;
-  background: radial-gradient(
-      circle,
-      color-mix(in srgb, var(--zine-halftone-ink) 84%, transparent) var(--zine-halftone-dot),
-      transparent calc(var(--zine-halftone-dot) + 0.6px)
-    )
-    0 0 / var(--zine-halftone-grid) var(--zine-halftone-grid);
-  -webkit-mask-image: radial-gradient(circle at 48% 45%, #000 0 34%, transparent 67%);
-  mask-image: radial-gradient(circle at 48% 45%, #000 0 34%, transparent 67%);
-  opacity: var(--zine-halftone-opacity);
-  transform: rotate(7deg);
-  mix-blend-mode: screen;
-  pointer-events: none;
+  content: none;
 }
 
 /* Звезда-вспышка за коллажем. */
@@ -806,6 +883,10 @@ body::after {
 
 .hero-collage__card figcaption {
   z-index: 5;
+  inset: 0;
+  justify-content: flex-end;
+  padding: 14px 16px 16px;
+  pointer-events: none;
 }
 
 .home-hero__art:hover .hero-collage__card {
@@ -824,11 +905,12 @@ body::after {
 }
 
 .home-hero__art:hover .hero-collage__card--3 {
-  transform: rotate(-1deg) translateY(2px);
+  transform: rotate(-1deg) translateY(-2px);
 }
 
+/* Арт не масштабируем: иначе фигура вылезает за бумажную рамку. */
 .home-hero__art:hover .hero-collage__art {
-  transform: scale(1.015);
+  transform: none;
 }
 
 .hero-collage__art {
@@ -880,16 +962,26 @@ body::after {
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.28);
 }
 
-/* Номер — янтарный штамп без плашки. */
+/* Номер — янтарный штамп в левом верхнем углу вырезки. */
 .hero-collage__index {
+  position: absolute;
+  top: 14px;
+  left: 16px;
   padding: 0;
   background: none;
   color: var(--brass-bright);
   font-weight: 800;
+  letter-spacing: 0.12em;
   text-shadow:
     1px 1px 0 var(--zine-shadow),
     0 2px 10px rgba(0, 0, 0, 0.85);
   box-shadow: none;
+}
+
+.hero-collage__card--2 .hero-collage__index,
+.hero-collage__card--3 .hero-collage__index {
+  top: 14px;
+  left: 16px;
 }
 
 .hero-collage__name {
@@ -957,12 +1049,17 @@ body::after {
 /* ---------- Полоса режимов: бумажная газетная лента ---------- */
 
 .home-marquee {
+  justify-content: center;
+  gap: 20px;
+  padding: 14px 28px 16px;
   border-top: 2px solid var(--zine-shadow);
   border-bottom: 2px solid var(--zine-shadow);
   background: var(--zine-paper);
   color: var(--zine-paper-ink);
   font-weight: 800;
   letter-spacing: 0.14em;
+  text-align: center;
+  box-shadow: 3px 3px 0 var(--zine-shadow);
   transform: rotate(-0.4deg);
 }
 
@@ -1261,6 +1358,7 @@ body::after {
 
 .home-cta__inner .eyebrow {
   color: var(--zine-paper-ink);
+  text-shadow: none;
 }
 
 .home-cta__inner .eyebrow__line {
@@ -1337,6 +1435,11 @@ body::after {
     transform: none;
   }
 
+  .zine-bg__poster img {
+    animation: none;
+    transform: scale(1.05);
+  }
+
   .home-hero__art:hover .hero-collage__card--1 {
     transform: rotate(-4deg);
     box-shadow:
@@ -1384,6 +1487,18 @@ body::after {
 
 /* ---------- Адаптив ---------- */
 
+@media (max-width: 1339px) {
+  .zine-bg {
+    opacity: 0.75;
+  }
+}
+
+@media (max-width: 1180px) {
+  .zine-bg {
+    display: none;
+  }
+}
+
 @media (max-width: 1040px) {
   /* На планшете и телефоне фон-растр справа убираем, чтобы не лез под текст. */
   .home-hero__glow {
@@ -1398,10 +1513,6 @@ body::after {
 }
 
 @media (max-width: 720px) {
-  body::after {
-    display: none;
-  }
-
   .home-hero::before,
   .home-hero::after,
   .arena-hero::before,
@@ -1490,6 +1601,10 @@ body::after {
     height: 60px;
   }
 
+  .hero-collage__card figcaption {
+    padding: 10px 10px 12px;
+  }
+
   .hero-collage__stamp {
     right: 4px;
     bottom: 74px;
@@ -1498,6 +1613,8 @@ body::after {
   }
 
   .home-marquee {
+    gap: 12px;
+    padding: 12px 16px 14px;
     transform: none;
   }
 

@@ -9,6 +9,9 @@ import { MatchPage } from './pages/MatchPage';
 import { MetaPage } from './pages/MetaPage';
 import { PatchesPage } from './pages/PatchesPage';
 import { PlayerPage } from './pages/PlayerPage';
+import backWall from './assets/back.webp';
+import backRooftop from './assets/back1.webp';
+import backStreet from './assets/back2.webp';
 
 export default function App() {
   const route = useRoute();
@@ -30,6 +33,17 @@ export default function App() {
 
   return (
     <>
+      <div className="zine-bg" aria-hidden>
+        <figure className="zine-bg__poster zine-bg__poster--one">
+          <img src={backRooftop} alt="" draggable={false} />
+        </figure>
+        <figure className="zine-bg__poster zine-bg__poster--two">
+          <img src={backStreet} alt="" draggable={false} />
+        </figure>
+        <figure className="zine-bg__poster zine-bg__poster--three">
+          <img src={backWall} alt="" draggable={false} />
+        </figure>
+      </div>
       <SiteHeader showSearch={showHeaderSearch} />
       {route.name === 'home' && <HomePage />}
       {route.name === 'player' && (
