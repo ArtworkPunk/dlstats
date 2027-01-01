@@ -4,6 +4,7 @@
 @import './styles/match.css';
 @import './styles/arena.css';
 @import './styles/halftone.css';
+@import './styles/heroes.css';
 
 @media (prefers-reduced-motion: reduce) {
   html {

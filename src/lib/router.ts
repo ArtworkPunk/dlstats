@@ -6,6 +6,8 @@ export type Route =
   | { name: 'match'; matchId: number; playerId: number | null }
   | { name: 'live' }
   | { name: 'meta' }
+  | { name: 'heroes' }
+  | { name: 'hero'; slug: string }
   | { name: 'items' }
   | { name: 'builds' }
   | { name: 'patches' }
@@ -21,6 +23,9 @@ export function parseHash(hash: string): Route {
   if (segments.length === 0) return { name: 'home' };
   if (segments[0] === 'live') return { name: 'live' };
   if (segments[0] === 'meta') return { name: 'meta' };
+  if (segments[0] === 'heroes') {
+    return segments[1] ? { name: 'hero', slug: decodeURIComponent(segments[1]) } : { name: 'heroes' };
+  }
   if (segments[0] === 'items') return { name: 'items' };
   if (segments[0] === 'builds') return { name: 'builds' };
   if (segments[0] === 'patches') {
@@ -47,6 +52,7 @@ export function playerPath(accountId: number): string {
 export function matchPath(matchId: number, accountId?: number | null): string {
   return `/match/${matchId}${accountId ? `?player=${accountId}` : ''}`;
 }
+
 
 export function navigate(path: string): void {
   const next = `#${path}`;

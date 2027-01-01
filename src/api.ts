@@ -4,8 +4,12 @@ import type {
   BuildSearchResult,
   EnemyStats,
   Hero,
+  HeroAssetItem,
   HeroBuildStat,
+  HeroCounterStat,
+  HeroLeaderboardEntry,
   HeroStats,
+  HeroSynergyStat,
   ItemStat,
   LiveUrl,
   MapMeta,
@@ -449,4 +453,63 @@ export function searchHeroBuilds(heroId: number): Promise<BuildSearchResult[]> {
     sort_direction: 'desc',
   });
   return request<BuildSearchResult[]>(`/v1/builds?${params}`, 30000);
+}
+
+/* ---------- Герои: справочник, способности, матчапы, лидерборд ---------- */
+
+const assetItemCache = new Map<string, Promise<HeroAssetItem | null>>();
+
+export function getAssetItem(className: string): Promise<HeroAssetItem | null> {
+  const cached = assetItemCache.get(className);
+  if (cached) return cached;
+  const promise = request<HeroAssetItem>(`/v1/assets/items/${encodeURIComponent(className)}?language=russian`, 30000).catch(
+    () => null,
+  );
+  assetItemCache.set(className, promise);
+  return promise;
+}
+
+/** Способности и оружие героя по class_name из ассета героя. */
+export async function getHeroAbilities(hero: Hero): Promise<HeroAssetItem[]> {
+  const names = ['signature1', 'signature2', 'signature3', 'signature4', 'weapon_primary']
+    .map((key) => hero.items?.[key])
+    .filter((value): value is string => Boolean(value));
+  const items = await Promise.all(names.map((name) => getAssetItem(name)));
+  return items.filter((item): item is HeroAssetItem => Boolean(item));
+}
+
+let heroCountersPromise: Promise<HeroCounterStat[]> | null = null;
+
+export function getHeroCounterStats(): Promise<HeroCounterStat[]> {
+  heroCountersPromise ??= request<HeroCounterStat[]>('/v1/analytics/hero-counter-stats', 60000).catch((error) => {
+    heroCountersPromise = null;
+    throw error;
+  });
+  return heroCountersPromise;
+}
+
+let heroSynergiesPromise: Promise<HeroSynergyStat[]> | null = null;
+
+export function getHeroSynergyStats(): Promise<HeroSynergyStat[]> {
+  heroSynergiesPromise ??= request<HeroSynergyStat[]>('/v1/analytics/hero-synergy-stats', 60000).catch((error) => {
+    heroSynergiesPromise = null;
+    throw error;
+  });
+  return heroSynergiesPromise;
+}
+
+const leaderboardCache = new Map<string, Promise<HeroLeaderboardEntry[]>>();
+
+export function getHeroLeaderboard(heroId: number, region: string): Promise<HeroLeaderboardEntry[]> {
+  const key = `${region}:${heroId}`;
+  const cached = leaderboardCache.get(key);
+  if (cached) return cached;
+  const promise = request<{ entries: HeroLeaderboardEntry[] }>(`/v1/leaderboard/${region}/${heroId}`, 30000)
+    .then((data) => data.entries ?? [])
+    .catch((error) => {
+      leaderboardCache.delete(key);
+      throw error;
+    });
+  leaderboardCache.set(key, promise);
+  return promise;
 }

@@ -24,6 +24,7 @@ import {
   type TierLetter,
   type WeekMovers,
 } from '../lib/arena';
+import { heroPath } from '../lib/heroes';
 import { buildItemMeta, type MetaItemRow } from '../lib/items';
 import { fmtCompact, fmtDate, fmtDecimal, fmtInt, fmtKda, fmtMatches, fmtPercent } from '../lib/format';
 import type { AnalyticsHeroStats, Hero, Rank } from '../types';
@@ -336,7 +337,7 @@ export function MetaPage() {
                         {tiers[letter].map((row) => (
                           <li key={row.heroId}>
                             <HeroAvatar hero={heroMap.get(row.heroId)} heroId={row.heroId} size="sm" />
-                            <span>{heroLabel(row)}</span>
+                            <a href={`#${heroPath(heroMap.get(row.heroId))}`}>{heroLabel(row)}</a>
                             <em>{fmtPercent(row.winrate, 1)}</em>
                           </li>
                         ))}
@@ -443,7 +444,9 @@ export function MetaPage() {
                             <div className="meta-hero-cell">
                               <HeroAvatar hero={hero} heroId={row.heroId} size="sm" />
                               <span>
-                                <strong>{heroLabel(row)}</strong>
+                                <strong>
+                                  <a href={`#${heroPath(hero)}`}>{heroLabel(row)}</a>
+                                </strong>
                                 <small>{role}</small>
                               </span>
                             </div>

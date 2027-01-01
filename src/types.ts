@@ -124,6 +124,50 @@ export interface Hero {
   disabled?: boolean;
   in_development?: boolean;
   images: Record<string, string | undefined>;
+  items?: Record<string, string>;
+  starting_stats?: Record<string, { value?: number; display_stat_name?: string }>;
+  scaling_stats?: Record<string, unknown>;
+  level_info?: Record<string, unknown>;
+}
+
+export interface HeroCounterStat {
+  hero_id: number;
+  enemy_hero_id: number;
+  wins: number;
+  matches_played: number;
+}
+
+export interface HeroSynergyStat {
+  hero_id1: number;
+  hero_id2: number;
+  wins: number;
+  matches_played: number;
+}
+
+export interface HeroLeaderboardEntry {
+  account_name: string;
+  possible_account_ids: number[];
+  rank: number;
+  top_hero_ids: number[];
+}
+
+export interface HeroAssetItem {
+  id: number;
+  class_name: string;
+  type: string;
+  name: string;
+  image?: string;
+  image_webp?: string;
+  description?: string | { desc?: string; quip?: string; t1_desc?: string; t2_desc?: string; t3_desc?: string } | null;
+  properties?: Record<string, { value?: number | string; label?: string; postfix?: string; postvalue_label?: string; prefix?: string }>;
+  weapon_info?: {
+    bullet_damage?: number;
+    bullets?: number;
+    burst_shot_count?: number;
+    cycle_time?: number;
+    clip_size?: number;
+    reload_duration?: number;
+  } | null;
 }
 
 export interface Rank {

@@ -2,6 +2,8 @@ import { useEffect } from 'react';
 import { ErrorState, PageShell, SiteFooter, SiteHeader } from './components/Layout';
 import { useRoute } from './lib/router';
 import { BuildsPage } from './pages/BuildsPage';
+import { HeroPage } from './pages/HeroPage';
+import { HeroesPage } from './pages/HeroesPage';
 import { HomePage } from './pages/HomePage';
 import { ItemsPage } from './pages/ItemsPage';
 import { LiveArenaPage } from './pages/LivePage';
@@ -22,6 +24,8 @@ export default function App() {
     else if (route.name === 'match') document.title = `Матч #${route.matchId} — DLSTATS`;
     else if (route.name === 'live') document.title = 'Пульс Арены — DLSTATS';
     else if (route.name === 'meta') document.title = 'Мета Арены — DLSTATS';
+    else if (route.name === 'heroes') document.title = 'Герои — DLSTATS';
+    else if (route.name === 'hero') document.title = `Герой: ${route.slug} — DLSTATS`;
     else if (route.name === 'items') document.title = 'Предметы — DLSTATS';
     else if (route.name === 'builds') document.title = 'Сборки — DLSTATS';
     else if (route.name === 'patches') document.title = 'Патчи Deadlock — DLSTATS';
@@ -54,6 +58,8 @@ export default function App() {
       )}
       {route.name === 'live' && <LiveArenaPage />}
       {route.name === 'meta' && <MetaPage />}
+      {route.name === 'heroes' && <HeroesPage />}
+      {route.name === 'hero' && <HeroPage key={route.slug} slug={route.slug} />}
       {route.name === 'items' && <ItemsPage />}
       {route.name === 'builds' && <BuildsPage />}
       {route.name === 'patches' && <PatchesPage patchKey={null} />}

@@ -345,6 +345,23 @@ body::before {
   font-weight: 600;
 }
 
+/* В шапке семь ссылок: на узких экранах прокручиваем меню, а не всю страницу. */
+@media (max-width: 980px) {
+  .site-header__nav {
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .site-header__nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .site-header__nav .nav-link {
+    flex: 0 0 auto;
+  }
+}
+
 .nav-link:hover {
   color: var(--brass-bright);
 }
