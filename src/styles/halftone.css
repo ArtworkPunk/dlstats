@@ -1,8 +1,9 @@
-/* ---------- Халфтон и печатный зин: только акценты ---------- */
+/* ---------- Халфтон и печатный зин: локальные акценты ---------- */
 /*
  * Фон остаётся тёмным графитом с зерном из base.css. Халфтон — локальное
- * пятно за коллажем героев; скотч и бумажные рамки — на вырезках и карточках
- * сводки. Текст, цифры и таблицы не перекрываются фактурой.
+ * пятно за коллажем героев; скотч, бумажные рамки и метки-крестики — только
+ * декор на главной и по краям hero внутренних страниц. Текст, цифры и
+ * таблицы не перекрываются фактурой. Все декоративные слои — pointer-events: none.
  */
 
 :root {
@@ -20,10 +21,37 @@ body {
   background-attachment: fixed;
 }
 
-/* ---------- Главная: заголовок и поиск ---------- */
+/* ---------- Главная: герой-секция и типографские метки по краям ---------- */
 
 .home-hero {
   border-bottom: 1px solid var(--line);
+}
+
+/* Крестики-метки у левого и правого края hero; видны только на широких экранах. */
+.home-hero::before,
+.home-hero::after {
+  content: '';
+  position: absolute;
+  top: 210px;
+  z-index: 0;
+  display: none;
+  width: 34px;
+  height: 34px;
+  opacity: 0.42;
+  background:
+    linear-gradient(var(--brass), var(--brass)) center / 1px 100% no-repeat,
+    linear-gradient(var(--brass), var(--brass)) center / 100% 1px no-repeat,
+    radial-gradient(circle, transparent 0 54%, color-mix(in srgb, var(--brass) 75%, transparent) 56% 64%, transparent 66%)
+      center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+
+.home-hero::before {
+  left: 20px;
+}
+
+.home-hero::after {
+  right: 20px;
 }
 
 .home-hero__glow {
@@ -35,6 +63,7 @@ body {
   text-shadow: none;
 }
 
+/* Вторая строка — плоский янтарный акцент, без градиента и тяжёлой тени. */
 .home-title span {
   color: var(--brass);
   background: none;
@@ -48,7 +77,7 @@ body {
 
 /* Поиск — главное действие: тонкая янтарная рамка и мягкое свечение фокуса. */
 .search--hero .search__bar {
-  border: 1px solid color-mix(in srgb, var(--brass) 46%, transparent);
+  border: 1px solid color-mix(in srgb, var(--brass) 50%, transparent);
   border-radius: 8px;
   background: color-mix(in srgb, var(--bg-2) 94%, transparent);
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.28);
@@ -58,12 +87,27 @@ body {
   border-color: var(--brass);
   box-shadow:
     0 16px 40px rgba(0, 0, 0, 0.3),
-    0 0 0 3px color-mix(in srgb, var(--brass) 14%, transparent);
+    0 0 0 3px color-mix(in srgb, var(--brass) 15%, transparent);
 }
 
+/* Кнопка «Найти» — плоская янтарная плашка. */
 .search--hero .search__submit {
+  border: 1px solid color-mix(in srgb, var(--brass-bright) 55%, transparent);
   border-radius: 6px;
+  background: var(--brass);
+  color: #181208;
   box-shadow: none;
+  transition: background 0.18s ease, transform 0.18s ease;
+}
+
+.search--hero .search__submit:hover:not(:disabled) {
+  background: var(--brass-bright);
+  filter: none;
+  transform: translateY(-1px);
+}
+
+.search--hero .search__submit:active:not(:disabled) {
+  transform: translateY(0);
 }
 
 /* ---------- Коллаж героев: вырезки в бумажной рамке ---------- */
@@ -72,20 +116,50 @@ body {
   isolation: isolate;
 }
 
-/* Локальное халфтон-пятно строго позади карточек. */
+/* Локальное халфтон-пятно строго позади карточек: круг со смещённым центром. */
 .home-hero__art::before {
   content: '';
   position: absolute;
-  top: -18px;
-  left: 6%;
+  top: -28px;
+  left: -2%;
   z-index: 0;
-  width: 90%;
+  width: 88%;
   aspect-ratio: 1;
   border-radius: 50%;
-  background: radial-gradient(circle, color-mix(in srgb, var(--brass) 42%, transparent) 1.6px, transparent 2.1px) 0 0 / 9px 9px;
-  -webkit-mask-image: radial-gradient(circle, #000 0 38%, transparent 68%);
-  mask-image: radial-gradient(circle, #000 0 38%, transparent 68%);
-  opacity: 0.5;
+  background: radial-gradient(
+      circle,
+      color-mix(in srgb, var(--ink) 46%, var(--brass) 14%) 1.6px,
+      transparent 2.1px
+    )
+    0 0 / 8px 8px;
+  -webkit-mask-image: radial-gradient(circle, #000 0 36%, transparent 68%);
+  mask-image: radial-gradient(circle, #000 0 36%, transparent 68%);
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+/* Маленькая печатная звёздочка-вспышка за коллажем, справа сверху. */
+.home-hero__art::after {
+  content: '';
+  position: absolute;
+  top: -8px;
+  right: 2%;
+  z-index: 0;
+  width: 56px;
+  height: 56px;
+  background: color-mix(in srgb, var(--brass) 46%, transparent);
+  clip-path: polygon(
+    50% 0%,
+    59% 39%,
+    100% 50%,
+    59% 61%,
+    50% 100%,
+    41% 61%,
+    0% 50%,
+    41% 39%
+  );
+  opacity: 0.55;
+  transform: rotate(14deg);
   pointer-events: none;
 }
 
@@ -94,11 +168,32 @@ body {
 }
 
 .hero-collage__card {
-  border: 5px solid var(--paper);
+  /* видимые края нужны, чтобы скотч выступал за бумажную рамку */
+  overflow: visible;
+  border: 4px solid var(--paper);
   border-radius: 3px;
   box-shadow:
-    0 20px 44px rgba(0, 0, 0, 0.5),
-    0 2px 0 rgba(0, 0, 0, 0.35);
+    0 0 0 1px rgba(18, 14, 8, 0.45),
+    0 20px 42px rgba(0, 0, 0, 0.5);
+  transition:
+    transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1),
+    box-shadow 0.3s ease;
+}
+
+.hero-collage__card--1 {
+  transform: rotate(-4deg);
+}
+
+.hero-collage__card--2 {
+  transform: rotate(4.5deg);
+}
+
+.hero-collage__card--3 {
+  transform: rotate(-2deg);
+}
+
+.hero-collage__shade {
+  border-radius: inherit;
 }
 
 .home-hero__art:hover .hero-collage__card,
@@ -106,28 +201,68 @@ body {
 .home-hero__art:hover .hero-collage__card--2,
 .home-hero__art:hover .hero-collage__card--3 {
   border-color: var(--paper);
+  box-shadow:
+    0 0 0 1px rgba(18, 14, 8, 0.45),
+    0 26px 48px rgba(0, 0, 0, 0.56);
 }
 
-/* Полупрозрачный скотч сверху на вырезке. */
+.home-hero__art:hover .hero-collage__card--1 {
+  transform: rotate(-5deg) translateY(-4px);
+}
+
+.home-hero__art:hover .hero-collage__card--2 {
+  transform: rotate(5.5deg) translate(3px, -4px);
+}
+
+.home-hero__art:hover .hero-collage__card--3 {
+  transform: rotate(-1deg) translateY(3px);
+}
+
+.home-hero__art:hover .hero-collage__art {
+  transform: scale(1.02);
+}
+
+/* Полупрозрачный скотч поверх верхней кромки вырезки. */
 .hero-collage__card::before {
   content: '';
   position: absolute;
-  top: 6px;
+  top: -10px;
   right: auto;
   bottom: auto;
   left: 50%;
   z-index: 4;
-  width: 42%;
-  height: 16px;
-  border: 1px solid rgba(30, 24, 14, 0.22);
-  background: color-mix(in srgb, var(--paper) 62%, transparent);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
-  transform: translateX(-50%) rotate(-3deg);
+  width: 44%;
+  height: 18px;
+  border: 1px solid rgba(30, 24, 14, 0.24);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.22), transparent 58%),
+    color-mix(in srgb, var(--paper) 58%, transparent);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
+  transform: translateX(-50%) rotate(-2.5deg);
   pointer-events: none;
 }
 
+.hero-collage__card--1::before {
+  left: 46%;
+  width: 42%;
+  transform: translateX(-50%) rotate(-3.5deg);
+}
+
+.hero-collage__card--2::before {
+  left: 54%;
+  width: 34%;
+  transform: translateX(-50%) rotate(3deg);
+}
+
+.hero-collage__card--3::before {
+  left: 52%;
+  width: 48%;
+  height: 16px;
+  transform: translateX(-50%) rotate(-1.5deg);
+}
+
 .hero-collage__card::after {
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.18);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.2);
 }
 
 /* Номер — просто янтарный текст, без плашки. */
@@ -148,13 +283,16 @@ body {
   z-index: 0;
   border-style: dashed;
   opacity: 0.65;
+  pointer-events: none;
 }
 
 /* Стикер-плашка: тонкая рамка и тёмная заливка. */
 .hero-collage__stamp {
-  border: 1px solid color-mix(in srgb, var(--brass) 46%, transparent);
+  border: 1px solid color-mix(in srgb, var(--brass) 48%, transparent);
   border-radius: 4px;
-  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--ink) 6%, transparent), transparent),
+    color-mix(in srgb, var(--bg) 88%, transparent);
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
   font-weight: 600;
 }
@@ -183,6 +321,7 @@ body {
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--panel-2) 88%, transparent), color-mix(in srgb, var(--bg-2) 94%, transparent));
   box-shadow: 0 14px 34px rgba(0, 0, 0, 0.24);
+  font-variant-numeric: tabular-nums;
 }
 
 /* .panel::before — верхняя подсветка; заменяем её на полоску скотча. */
@@ -195,18 +334,44 @@ body {
   z-index: 3;
   width: 46px;
   height: 16px;
-  background: color-mix(in srgb, var(--paper) 72%, transparent);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.2), transparent 58%),
+    color-mix(in srgb, var(--paper) 68%, transparent);
   border: 1px solid rgba(30, 24, 14, 0.25);
   box-shadow: 0 1px 0 rgba(0, 0, 0, 0.22);
   transform: rotate(-2.5deg);
   pointer-events: none;
 }
 
+.home-dash__card:nth-child(2n)::before {
+  right: 24px;
+  left: auto;
+  width: 38px;
+  transform: rotate(3deg);
+}
+
+.home-dash__card:nth-child(3n)::before {
+  left: 50%;
+  width: 52px;
+  height: 15px;
+  transform: translateX(-50%) rotate(-1.5deg);
+}
+
+.home-dash__card:nth-child(4n)::before {
+  left: 30px;
+  width: 42px;
+  transform: rotate(2deg);
+}
+
 .home-dash__card--link:hover {
   border-color: color-mix(in srgb, var(--brass) 52%, transparent);
 }
 
-/* ---------- Внутренние страницы: только лёгкие печатные штрихи ---------- */
+.home-dash__link small {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Внутренние страницы: лёгкие печатные штрихи ---------- */
 
 .arena-hero,
 .match-hero {
@@ -218,7 +383,79 @@ body {
   letter-spacing: 0.2em;
 }
 
+/* Крестик-метка у левого края шапок разделов; только на широких экранах. */
+.arena-hero::after,
+.match-hero::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 20px;
+  display: none;
+  width: 28px;
+  height: 28px;
+  margin-top: -14px;
+  opacity: 0.38;
+  background:
+    linear-gradient(var(--brass), var(--brass)) center / 1px 100% no-repeat,
+    linear-gradient(var(--brass), var(--brass)) center / 100% 1px no-repeat,
+    radial-gradient(circle, transparent 0 54%, color-mix(in srgb, var(--brass) 75%, transparent) 56% 64%, transparent 66%)
+      center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+
+/* ---------- Широкие экраны: показываем поля для печатных меток ---------- */
+
+@media (min-width: 1340px) {
+  .home-hero::before,
+  .home-hero::after,
+  .arena-hero::after,
+  .match-hero::after {
+    display: block;
+  }
+}
+
+/* ---------- Уважение к reduced motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .home-hero__art:hover .hero-collage__card--1 {
+    transform: rotate(-4deg);
+    box-shadow:
+      0 0 0 1px rgba(18, 14, 8, 0.45),
+      0 20px 42px rgba(0, 0, 0, 0.5);
+  }
+
+  .home-hero__art:hover .hero-collage__card--2 {
+    transform: rotate(4.5deg);
+    box-shadow:
+      0 0 0 1px rgba(18, 14, 8, 0.45),
+      0 20px 42px rgba(0, 0, 0, 0.5);
+  }
+
+  .home-hero__art:hover .hero-collage__card--3 {
+    transform: rotate(-2deg);
+    box-shadow:
+      0 0 0 1px rgba(18, 14, 8, 0.45),
+      0 20px 42px rgba(0, 0, 0, 0.5);
+  }
+
+  .home-hero__art:hover .hero-collage__art {
+    transform: none;
+  }
+
+  .search--hero .search__submit:hover:not(:disabled) {
+    transform: none;
+  }
+}
+
 /* ---------- Адаптив ---------- */
+
+@media (max-width: 1040px) {
+  .home-hero__art::before {
+    left: 0;
+    width: 84%;
+    opacity: 0.48;
+  }
+}
 
 @media (max-width: 720px) {
   .hero-collage__card {
@@ -226,8 +463,21 @@ body {
   }
 
   .hero-collage__card::before {
-    top: 5px;
+    top: -8px;
     width: 38%;
+    height: 13px;
+  }
+
+  .hero-collage__card--1::before {
+    width: 38%;
+  }
+
+  .hero-collage__card--2::before {
+    width: 30%;
+  }
+
+  .hero-collage__card--3::before {
+    width: 42%;
     height: 12px;
   }
 
@@ -238,10 +488,29 @@ body {
     height: 13px;
   }
 
+  .home-dash__card:nth-child(2n)::before {
+    right: 16px;
+    left: auto;
+    width: 32px;
+  }
+
+  .home-dash__card:nth-child(3n)::before {
+    left: 50%;
+    width: 42px;
+  }
+
   .home-hero__art::before {
     top: -8px;
-    left: 4%;
-    width: 92%;
+    left: 2%;
+    width: 88%;
     background-size: 7px 7px;
+    opacity: 0.5;
+  }
+
+  .home-hero__art::after {
+    top: -10px;
+    right: 0;
+    width: 40px;
+    height: 40px;
   }
 }
