@@ -58,7 +58,7 @@ function useElementWidth<T extends HTMLElement>() {
 
 export function LineChart({
   points,
-  color = '#e3aa4b',
+  color = 'var(--brass)',
   height = 230,
   formatY = (value) => fmtInt(value),
   includeZero = false,
@@ -131,7 +131,7 @@ export function LineChart({
               x2={width - pad.right}
               y1={yAt(tick)}
               y2={yAt(tick)}
-              stroke="rgba(240, 228, 204, 0.09)"
+              stroke="var(--line)"
               strokeDasharray={tick === 0 && showZero ? '4 5' : undefined}
             />
             <text x={pad.left - 10} y={yAt(tick) + 4} textAnchor="end" className="chart__tick">

@@ -17,7 +17,7 @@
   overflow: hidden;
   border-bottom: 1px solid var(--line);
   background:
-    radial-gradient(760px 380px at 8% -20%, rgba(227, 170, 75, 0.14), transparent 68%),
+    radial-gradient(760px 380px at 8% -20%, color-mix(in srgb, var(--brass) 14%, transparent), transparent 68%),
     radial-gradient(700px 400px at 96% 0%, rgba(88, 184, 201, 0.12), transparent 68%),
     linear-gradient(180deg, #13131a, #0d0d12);
   padding: 22px 0 32px;
@@ -137,7 +137,7 @@
   padding: 12px 16px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: rgba(11, 11, 16, 0.62);
+  background: color-mix(in srgb, var(--bg-2) 62%, transparent);
   backdrop-filter: blur(8px);
 }
 
@@ -259,7 +259,7 @@
   flex-direction: column;
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  background: linear-gradient(180deg, rgba(26, 26, 36, 0.92), rgba(15, 15, 21, 0.95));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--panel-2) 92%, transparent), color-mix(in srgb, var(--bg-2) 95%, transparent));
   box-shadow: 0 16px 44px rgba(0, 0, 0, 0.22);
   transition:
     border-color 0.22s ease,
@@ -308,8 +308,8 @@
 
 .arena-mode--ranked {
   color: var(--brass-bright);
-  border-color: rgba(227, 170, 75, 0.4);
-  background: rgba(227, 170, 75, 0.1);
+  border-color: color-mix(in srgb, var(--brass) 40%, transparent);
+  background: color-mix(in srgb, var(--brass) 10%, transparent);
 }
 
 .arena-mode--street_brawl {
@@ -499,7 +499,7 @@
   height: 118px;
   border-radius: 50%;
   background: conic-gradient(var(--brass) calc(var(--pulse) * 1%), rgba(255, 255, 255, 0.07) 0);
-  box-shadow: 0 0 38px rgba(227, 170, 75, 0.16);
+  box-shadow: 0 0 38px color-mix(in srgb, var(--brass) 16%, transparent);
 }
 
 .live-pulse::before {
@@ -562,8 +562,8 @@
 }
 
 .live-player.is-subject {
-  border-color: rgba(227, 170, 75, 0.45);
-  background: rgba(227, 170, 75, 0.08);
+  border-color: color-mix(in srgb, var(--brass) 45%, transparent);
+  background: color-mix(in srgb, var(--brass) 8%, transparent);
 }
 
 .live-player__who {
@@ -609,7 +609,7 @@
 }
 
 .team-panel--0 .live-player .hero-avatar {
-  border: 1px solid rgba(227, 170, 75, 0.35);
+  border: 1px solid color-mix(in srgb, var(--brass) 35%, transparent);
 }
 
 .team-panel--1 .live-player .hero-avatar {
@@ -627,8 +627,8 @@
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background:
-    radial-gradient(520px 220px at 0% 0%, rgba(227, 170, 75, 0.09), transparent 70%),
-    linear-gradient(135deg, rgba(27, 24, 22, 0.9), rgba(15, 15, 21, 0.94));
+    radial-gradient(520px 220px at 0% 0%, color-mix(in srgb, var(--brass) 9%, transparent), transparent 70%),
+    linear-gradient(135deg, color-mix(in srgb, var(--panel) 90%, transparent), color-mix(in srgb, var(--bg-2) 94%, transparent));
 }
 
 .live-cta__text {
@@ -692,7 +692,7 @@
 
 .meta-table td {
   padding: 10px;
-  border-bottom: 1px solid rgba(236, 220, 186, 0.06);
+  border-bottom: 1px solid color-mix(in srgb, var(--ink) 6%, transparent);
   color: var(--ink-soft);
   vertical-align: middle;
 }
@@ -776,7 +776,7 @@
   padding: 12px 14px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: rgba(11, 11, 16, 0.42);
+  background: color-mix(in srgb, var(--bg-2) 42%, transparent);
 }
 
 .rank-row__head {
@@ -975,7 +975,7 @@
   --slot: #e6a34a;
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  background: linear-gradient(180deg, rgba(24, 24, 33, 0.88), rgba(14, 14, 19, 0.92));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--panel) 88%, transparent), color-mix(in srgb, var(--bg-2) 92%, transparent));
   padding: 14px 16px 18px;
 }
 
@@ -1105,7 +1105,7 @@
 .shop-item__badge {
   padding: 1px 6px;
   border-radius: 99px;
-  background: rgba(227, 170, 75, 0.16);
+  background: color-mix(in srgb, var(--brass) 16%, transparent);
   color: var(--brass-bright);
   font-size: 9.5px;
   font-weight: 700;
@@ -1120,7 +1120,7 @@
   display: grid;
   place-items: center;
   padding: 20px;
-  background: rgba(5, 5, 8, 0.72);
+  background: color-mix(in srgb, var(--bg) 72%, transparent);
   backdrop-filter: blur(6px);
 }
 
@@ -1201,9 +1201,9 @@
 }
 
 .item-tag--active {
-  border-color: rgba(227, 170, 75, 0.45);
+  border-color: color-mix(in srgb, var(--brass) 45%, transparent);
   color: var(--brass-bright);
-  background: rgba(227, 170, 75, 0.1);
+  background: color-mix(in srgb, var(--brass) 10%, transparent);
 }
 
 .item-modal__desc {
@@ -1306,8 +1306,8 @@
 
 .builds-hero.is-active {
   color: var(--brass-bright);
-  border-color: rgba(227, 170, 75, 0.5);
-  background: rgba(227, 170, 75, 0.1);
+  border-color: color-mix(in srgb, var(--brass) 50%, transparent);
+  background: color-mix(in srgb, var(--brass) 10%, transparent);
 }
 
 .builds-layout {
@@ -1345,8 +1345,8 @@
 }
 
 .build-row.is-active {
-  border-color: rgba(227, 170, 75, 0.5);
-  background: rgba(227, 170, 75, 0.08);
+  border-color: color-mix(in srgb, var(--brass) 50%, transparent);
+  background: color-mix(in srgb, var(--brass) 8%, transparent);
 }
 
 .build-row__main {
@@ -1454,8 +1454,8 @@
 }
 
 .builds-rank-chip.is-active {
-  border-color: rgba(227, 170, 75, 0.5);
-  background: rgba(227, 170, 75, 0.12);
+  border-color: color-mix(in srgb, var(--brass) 50%, transparent);
+  background: color-mix(in srgb, var(--brass) 12%, transparent);
   color: var(--brass-bright);
 }
 
@@ -1473,9 +1473,9 @@
   align-items: center;
   gap: 6px;
   padding: 6px 10px;
-  border: 1px solid rgba(227, 170, 75, 0.4);
+  border: 1px solid color-mix(in srgb, var(--brass) 40%, transparent);
   border-radius: 8px;
-  background: rgba(227, 170, 75, 0.1);
+  background: color-mix(in srgb, var(--brass) 10%, transparent);
   color: var(--brass-bright);
   font-size: 11.5px;
   font-weight: 600;
@@ -1488,8 +1488,8 @@
 }
 
 .build-copy:hover {
-  border-color: rgba(227, 170, 75, 0.7);
-  background: rgba(227, 170, 75, 0.16);
+  border-color: color-mix(in srgb, var(--brass) 70%, transparent);
+  background: color-mix(in srgb, var(--brass) 16%, transparent);
 }
 
 .build-copy.is-copied {
@@ -1711,7 +1711,7 @@
   padding: 14px 16px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  background: linear-gradient(180deg, rgba(24, 24, 33, 0.9), rgba(14, 14, 20, 0.94));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--panel) 90%, transparent), color-mix(in srgb, var(--bg-2) 94%, transparent));
   color: var(--ink);
   transition: border-color 0.16s ease, transform 0.16s ease;
 }
@@ -1961,7 +1961,7 @@
 }
 
 .more-tools__link:hover {
-  border-color: rgba(227, 170, 75, 0.5);
+  border-color: color-mix(in srgb, var(--brass) 50%, transparent);
   color: var(--brass-bright);
 }
 
@@ -2131,7 +2131,7 @@ button.item-tree__ref {
 }
 
 button.item-tree__ref:hover {
-  border-color: rgba(227, 170, 75, 0.55);
+  border-color: color-mix(in srgb, var(--brass) 55%, transparent);
   color: var(--brass-bright);
 }
 

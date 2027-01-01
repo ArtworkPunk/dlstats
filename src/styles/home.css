@@ -16,7 +16,7 @@
   width: 820px;
   height: 820px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(227, 170, 75, 0.16), rgba(227, 170, 75, 0.04) 42%, transparent 68%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--brass) 16%, transparent), color-mix(in srgb, var(--brass) 4%, transparent) 42%, transparent 68%);
   pointer-events: none;
 }
 
@@ -97,10 +97,10 @@
   overflow: hidden;
   /* пропорции игровой карточки героя 280×380 — арт не обрезается */
   aspect-ratio: 280 / 380;
-  border: 1px solid rgba(236, 220, 186, 0.26);
+  border: 1px solid color-mix(in srgb, var(--ink) 26%, transparent);
   border-radius: 14px;
   background:
-    radial-gradient(70% 50% at 50% 28%, var(--hero-glow, rgba(227, 170, 75, 0.32)), transparent 72%),
+    radial-gradient(70% 50% at 50% 28%, var(--hero-glow, color-mix(in srgb, var(--brass) 32%, transparent)), transparent 72%),
     linear-gradient(168deg, var(--hero-a, #3a2c1c) 0%, var(--hero-b, #14131a) 62%, #0d0c12 100%);
   box-shadow: 0 32px 70px rgba(0, 0, 0, 0.55);
   transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1), border-color 0.3s ease;
@@ -171,17 +171,17 @@
 
 .home-hero__art:hover .hero-collage__card--1 {
   transform: rotate(-5.5deg) translateY(-5px);
-  border-color: rgba(227, 170, 75, 0.5);
+  border-color: color-mix(in srgb, var(--brass) 50%, transparent);
 }
 
 .home-hero__art:hover .hero-collage__card--2 {
   transform: rotate(6.5deg) translate(4px, -4px);
-  border-color: rgba(227, 170, 75, 0.4);
+  border-color: color-mix(in srgb, var(--brass) 40%, transparent);
 }
 
 .home-hero__art:hover .hero-collage__card--3 {
   transform: rotate(-2.5deg) translateY(4px);
-  border-color: rgba(227, 170, 75, 0.4);
+  border-color: color-mix(in srgb, var(--brass) 40%, transparent);
 }
 
 .hero-collage__art {
@@ -205,7 +205,7 @@
   position: absolute;
   z-index: 2;
   inset: 0;
-  background: linear-gradient(180deg, transparent 56%, rgba(8, 8, 12, 0.55) 76%, rgba(8, 8, 12, 0.95) 100%);
+  background: linear-gradient(180deg, transparent 56%, color-mix(in srgb, var(--bg) 55%, transparent) 76%, color-mix(in srgb, var(--bg) 95%, transparent) 100%);
   pointer-events: none;
 }
 
@@ -265,7 +265,7 @@
 
 .hero-collage__card--skeleton {
   background:
-    linear-gradient(100deg, rgba(255, 255, 255, 0.02) 20%, rgba(227, 170, 75, 0.08) 40%, rgba(255, 255, 255, 0.02) 60%)
+    linear-gradient(100deg, rgba(255, 255, 255, 0.02) 20%, color-mix(in srgb, var(--brass) 8%, transparent) 40%, rgba(255, 255, 255, 0.02) 60%)
       0 0 / 220% 100%,
     #17161d;
   animation: shimmer 2.2s linear infinite;
@@ -280,9 +280,9 @@
   align-items: center;
   gap: 7px;
   padding: 9px 14px;
-  border: 1px solid rgba(227, 170, 75, 0.42);
+  border: 1px solid color-mix(in srgb, var(--brass) 42%, transparent);
   border-radius: 99px;
-  background: rgba(13, 13, 18, 0.88);
+  background: color-mix(in srgb, var(--bg-2) 88%, transparent);
   color: var(--brass-bright);
   font-size: 12px;
   font-weight: 600;
@@ -295,7 +295,7 @@
 
 .hero-collage__ring {
   position: absolute;
-  border: 1px solid rgba(227, 170, 75, 0.2);
+  border: 1px solid color-mix(in srgb, var(--brass) 20%, transparent);
   border-radius: 50%;
   pointer-events: none;
 }
@@ -363,8 +363,8 @@
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background:
-    radial-gradient(420px 200px at 100% 0%, rgba(227, 170, 75, 0.07), transparent 70%),
-    linear-gradient(180deg, rgba(26, 26, 36, 0.86), rgba(15, 15, 21, 0.92));
+    radial-gradient(420px 200px at 100% 0%, color-mix(in srgb, var(--brass) 7%, transparent), transparent 70%),
+    linear-gradient(180deg, color-mix(in srgb, var(--panel-2) 86%, transparent), color-mix(in srgb, var(--bg-2) 92%, transparent));
   transition: border-color 0.25s ease, transform 0.25s ease, background 0.25s ease;
 }
 
@@ -375,7 +375,7 @@
   bottom: -32px;
   width: 110px;
   height: 110px;
-  border: 1px solid rgba(227, 170, 75, 0.12);
+  border: 1px solid color-mix(in srgb, var(--brass) 12%, transparent);
   transform: rotate(45deg);
   transition: transform 0.4s ease, border-color 0.3s ease;
   pointer-events: none;
@@ -383,12 +383,12 @@
 
 .feature-card:hover {
   transform: translateY(-3px);
-  border-color: rgba(227, 170, 75, 0.36);
+  border-color: color-mix(in srgb, var(--brass) 36%, transparent);
 }
 
 .feature-card:hover::after {
   transform: rotate(45deg) scale(1.16);
-  border-color: rgba(227, 170, 75, 0.3);
+  border-color: color-mix(in srgb, var(--brass) 30%, transparent);
 }
 
 .feature-card__top {
@@ -403,9 +403,9 @@
   place-items: center;
   width: 46px;
   height: 46px;
-  border: 1px solid rgba(227, 170, 75, 0.3);
+  border: 1px solid color-mix(in srgb, var(--brass) 30%, transparent);
   border-radius: 11px;
-  background: rgba(227, 170, 75, 0.08);
+  background: color-mix(in srgb, var(--brass) 8%, transparent);
   color: var(--brass);
 }
 
@@ -456,10 +456,10 @@
   flex-wrap: wrap;
   gap: 28px;
   padding: 40px 42px;
-  border: 1px solid rgba(227, 170, 75, 0.3);
+  border: 1px solid color-mix(in srgb, var(--brass) 30%, transparent);
   border-radius: 20px;
   background:
-    radial-gradient(640px 300px at 0% 0%, rgba(227, 170, 75, 0.16), transparent 68%),
+    radial-gradient(640px 300px at 0% 0%, color-mix(in srgb, var(--brass) 16%, transparent), transparent 68%),
     radial-gradient(480px 280px at 100% 100%, rgba(88, 184, 201, 0.1), transparent 70%),
     linear-gradient(135deg, #1c1920, #121218 62%);
 }
@@ -471,7 +471,7 @@
   top: 12px;
   font-size: 190px;
   line-height: 1;
-  color: rgba(227, 170, 75, 0.05);
+  color: color-mix(in srgb, var(--brass) 5%, transparent);
   pointer-events: none;
 }
 
@@ -651,7 +651,7 @@
 }
 
 .home-dash__card--link:hover {
-  border-color: rgba(227, 170, 75, 0.5);
+  border-color: color-mix(in srgb, var(--brass) 50%, transparent);
   transform: translateY(-1px);
 }
 

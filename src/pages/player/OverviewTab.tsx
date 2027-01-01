@@ -99,7 +99,7 @@ export function OverviewTab({
 
   const winratePct = summary.winrate == null ? 0 : Math.round(summary.winrate * 100);
   const lastRating = rating.at(-1)?.value ?? 0;
-  const ratingColor = lastRating >= 0 ? '#e3aa4b' : '#e35d3f';
+  const ratingColor = lastRating >= 0 ? 'var(--brass)' : '#e35d3f';
   const streakText = streak.kind ? `${streak.kind === 'win' ? 'W' : 'L'}${streak.count}` : '—';
   const streakClass = streak.kind === 'win' ? 'is-positive' : streak.kind === 'loss' ? 'is-negative' : '';
   const streakHint = streak.kind
