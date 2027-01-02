@@ -572,3 +572,28 @@ export interface MatchSnapshot {
   match_mode?: number;
   players: MatchSnapshotPlayer[];
 }
+
+/* ---------- Прицелы ---------- */
+
+export interface CrosshairSettings {
+  themed: boolean;
+  pip_gap_static: boolean;
+  pip_width: number;
+  pip_height: number;
+  pip_gap: number;
+  pip_opacity: number;
+  pip_outline_border: number;
+  pip_outline_gap: number;
+  pip_outline_opacity: number;
+  dot_size: number;
+  dot_opacity: number;
+  dot_outline_border: number;
+  dot_outline_gap: number;
+  dot_outline_opacity: number;
+  color_r: number;
+  color_g: number;
+  color_b: number;
+  outline_color_r: number;
+  outline_color_g: number;
+  outline_color_b: number;
+}

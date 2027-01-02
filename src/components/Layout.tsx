@@ -54,6 +54,9 @@ export function SiteHeader({ showSearch }: { showSearch: boolean }) {
           <a className="nav-link" href="#/heroes">
             Герои
           </a>
+          <a className="nav-link" href="#/crosshair">
+            Прицелы
+          </a>
           <a className="nav-link" href="#/items">
             Предметы
           </a>
@@ -184,6 +187,7 @@ const TOOL_LINKS: { href: string; label: string }[] = [
   { href: '#/builds', label: 'Сборки' },
   { href: '#/meta', label: 'Мета Арены' },
   { href: '#/heroes', label: 'Герои' },
+  { href: '#/crosshair', label: 'Прицелы' },
   { href: '#/live', label: 'Пульс Арены' },
   { href: '#/patches', label: 'Патчи' },
 ];

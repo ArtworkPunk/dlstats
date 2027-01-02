@@ -3,6 +3,7 @@ import {
   ArrowRight,
   ArrowUpRight,
   BarChart3,
+  Crosshair,
   Globe2,
   History,
   Radio,
@@ -67,6 +68,12 @@ const FEATURES: { icon: LucideIcon; title: string; text: string; href?: string }
     title: 'Мета Арены',
     text: 'Глобальный винрейт и популярность героев, распределение игроков по рангам.',
     href: '#/meta',
+  },
+  {
+    icon: Crosshair,
+    title: 'Прицелы',
+    text: 'Конструктор прицела с живым предпросмотром, импортом кода и скачиванием PNG.',
+    href: '#/crosshair',
   },
 ];
 

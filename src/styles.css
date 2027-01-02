@@ -5,6 +5,7 @@
 @import './styles/arena.css';
 @import './styles/halftone.css';
 @import './styles/heroes.css';
+@import './styles/crosshair.css';
 
 @media (prefers-reduced-motion: reduce) {
   html {

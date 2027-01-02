@@ -1,0 +1,596 @@
+/* ---------- Мастерская прицела: настройки, превью и экспорт в зин-стиле ---------- */
+
+.crosshair-page {
+  padding-top: 26px;
+}
+
+.crosshair-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(340px, 420px);
+  gap: 18px;
+  align-items: start;
+}
+
+.crosshair-side {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+.crosshair-controls,
+.crosshair-preview-panel,
+.crosshair-export-panel {
+  position: relative;
+  padding: 20px;
+  min-width: 0;
+}
+
+.crosshair-panel-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.crosshair-panel-head .panel__eyebrow {
+  margin-bottom: 5px;
+  font-family: var(--zine-font-hand);
+  font-size: 12px;
+  font-style: italic;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-transform: none;
+}
+
+.crosshair-panel-head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.05rem, 2vw, 1.35rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.crosshair-badge {
+  flex: none;
+  padding: 5px 8px;
+  border: 2px solid var(--zine-paper-ink);
+  border-radius: 2px;
+  background: var(--zine-paper);
+  color: var(--zine-paper-ink);
+  box-shadow: 2px 2px 0 var(--zine-shadow);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  transform: rotate(-1.5deg);
+}
+
+.crosshair-badge--quiet {
+  border-color: var(--zine-accent-2);
+  background: transparent;
+  color: var(--zine-accent-2);
+  box-shadow: none;
+  transform: none;
+}
+
+.crosshair-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 6px;
+  padding-bottom: 16px;
+  border-bottom: 1px dashed var(--zine-frame-soft);
+}
+
+.crosshair-preset {
+  padding: 7px 11px;
+  border: 2px solid var(--zine-frame-soft);
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--zine-paper) 9%, transparent);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  transition:
+    border-color 0.16s ease,
+    background 0.16s ease,
+    transform 0.16s ease;
+}
+
+.crosshair-preset:hover {
+  border-color: var(--zine-accent-2);
+  background: color-mix(in srgb, var(--zine-accent-2) 14%, transparent);
+}
+
+.crosshair-preset.is-active {
+  border-color: var(--zine-paper-ink);
+  background: var(--zine-paper);
+  color: var(--zine-paper-ink);
+  box-shadow: 2px 2px 0 var(--zine-accent-2);
+  transform: translate(-1px, -1px);
+}
+
+.crosshair-group {
+  padding: 16px 0;
+  border-bottom: 1px dashed var(--zine-frame-soft);
+}
+
+.crosshair-group:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.crosshair-group h3 {
+  margin-bottom: 12px;
+  color: var(--zine-accent-2);
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.crosshair-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 13px 18px;
+}
+
+.crosshair-field {
+  min-width: 0;
+}
+
+.crosshair-field__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+
+.crosshair-field__head label {
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  line-height: 1.25;
+  cursor: pointer;
+}
+
+.crosshair-field__num {
+  flex: none;
+  width: 64px;
+  padding: 4px 6px;
+  border: 2px solid var(--zine-frame-soft);
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--zine-bg-2) 88%, transparent);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.crosshair-field__num:focus {
+  border-color: var(--brass);
+  outline: none;
+}
+
+.crosshair-field input[type='range'] {
+  width: 100%;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--zine-accent-2);
+  cursor: pointer;
+}
+
+.crosshair-toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 13px;
+  cursor: pointer;
+}
+
+.crosshair-toggle input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 2px 0 0;
+  accent-color: var(--zine-accent-2);
+}
+
+.crosshair-toggle strong {
+  display: block;
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.crosshair-toggle small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.crosshair-colors {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.crosshair-color {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--ink-soft);
+  font-size: 12.5px;
+}
+
+.crosshair-color__control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border: 2px solid var(--zine-frame-soft);
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--zine-bg-2) 88%, transparent);
+}
+
+.crosshair-color input[type='color'] {
+  flex: none;
+  width: 34px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--zine-frame-soft);
+  border-radius: 2px;
+  background: none;
+  cursor: pointer;
+}
+
+.crosshair-color code {
+  color: var(--ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  letter-spacing: 0.03em;
+}
+
+/* ---------- Предпросмотр ---------- */
+
+.crosshair-stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 230px;
+  padding: 18px;
+  overflow: hidden;
+  border: 2px solid var(--zine-frame-soft);
+  border-radius: 2px;
+}
+
+.crosshair-stage--dark {
+  background:
+    radial-gradient(circle at 22% 18%, rgba(227, 170, 75, 0.12), transparent 42%),
+    radial-gradient(circle at 80% 82%, rgba(88, 184, 201, 0.1), transparent 45%),
+    #15151c;
+}
+
+.crosshair-stage--light {
+  background:
+    radial-gradient(circle at 20% 20%, rgba(224, 101, 70, 0.12), transparent 45%),
+    linear-gradient(180deg, #f0e7d2, #d9ceb4);
+}
+
+.crosshair-stage--game {
+  background:
+    radial-gradient(circle at 18% 24%, rgba(240, 90, 43, 0.35), transparent 36%),
+    radial-gradient(circle at 82% 72%, rgba(47, 141, 146, 0.55), transparent 42%),
+    linear-gradient(135deg, #27322d 0%, #3b4434 45%, #1e2a2d 100%);
+}
+
+.crosshair-stage--game::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-size: 26px 26px;
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.crosshair-canvas-wrap {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  aspect-ratio: 1;
+  max-width: 100%;
+}
+
+.crosshair-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+.crosshair-stage__empty {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  z-index: 1;
+  padding: 4px 8px;
+  border: 1px solid var(--zine-paper-ink);
+  border-radius: 2px;
+  background: var(--zine-paper);
+  color: var(--zine-paper-ink);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  transform: translateX(-50%) rotate(-0.6deg);
+  white-space: nowrap;
+}
+
+.crosshair-preview-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.crosshair-control-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.crosshair-control-row > span {
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.crosshair-segment {
+  display: inline-flex;
+  overflow: hidden;
+  border: 2px solid var(--zine-frame-soft);
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--zine-bg-2) 82%, transparent);
+}
+
+.crosshair-segment button {
+  padding: 5px 9px;
+  border: 0;
+  border-right: 1px solid var(--zine-frame-soft);
+  background: transparent;
+  color: var(--ink-soft);
+  font-family: var(--font-body);
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  transition:
+    background 0.16s ease,
+    color 0.16s ease;
+}
+
+.crosshair-segment button:last-child {
+  border-right: 0;
+}
+
+.crosshair-segment button:hover {
+  background: color-mix(in srgb, var(--zine-accent-2) 14%, transparent);
+  color: var(--ink);
+}
+
+.crosshair-segment button.is-active {
+  background: var(--zine-paper);
+  color: var(--zine-paper-ink);
+}
+
+.crosshair-preview-note {
+  margin-top: 10px;
+  color: var(--dim);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+}
+
+/* ---------- Импорт и экспорт ---------- */
+
+.crosshair-import {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 16px;
+  border-bottom: 1px dashed var(--zine-frame-soft);
+}
+
+.crosshair-import label {
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.crosshair-import textarea,
+.crosshair-code {
+  width: 100%;
+  min-height: 78px;
+  padding: 10px 11px;
+  border: 2px solid var(--zine-frame-soft);
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--zine-bg-2) 90%, transparent);
+  color: var(--ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  resize: vertical;
+  word-break: break-all;
+}
+
+.crosshair-import textarea::placeholder {
+  color: var(--dim);
+}
+
+.crosshair-import textarea:focus,
+.crosshair-code:focus {
+  border-color: var(--brass);
+  outline: none;
+}
+
+.crosshair-code--empty {
+  display: flex;
+  align-items: center;
+  color: var(--muted);
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  line-height: 1.5;
+  resize: none;
+}
+
+.crosshair-export-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 0;
+  border-bottom: 1px dashed var(--zine-frame-soft);
+}
+
+.crosshair-export-block:last-of-type {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.crosshair-export-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.crosshair-export-head h3 {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.crosshair-export-head span {
+  color: var(--zine-accent-2);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.crosshair-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.crosshair-status {
+  margin: 0;
+  padding: 8px 10px;
+  border-left: 3px solid var(--zine-frame-soft);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.crosshair-status--error {
+  border-color: var(--zine-accent-2);
+  background: color-mix(in srgb, var(--zine-accent-2) 12%, transparent);
+  color: var(--ink);
+}
+
+.crosshair-status--ok {
+  border-color: var(--teal);
+  background: color-mix(in srgb, var(--teal) 12%, transparent);
+  color: var(--ink);
+}
+
+.crosshair-apply-hint {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 2px dashed var(--zine-frame-soft);
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--zine-paper) 8%, transparent);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.crosshair-apply-hint strong {
+  color: var(--ink);
+}
+
+@media (max-width: 1020px) {
+  .crosshair-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .crosshair-side {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+
+@media (max-width: 700px) {
+  .crosshair-side {
+    display: flex;
+  }
+
+  .crosshair-fields,
+  .crosshair-colors {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .crosshair-controls,
+  .crosshair-preview-panel,
+  .crosshair-export-panel {
+    padding: 16px;
+  }
+
+  .crosshair-stage {
+    min-height: 200px;
+    padding: 14px;
+  }
+}
+
+@media (max-width: 440px) {
+  .crosshair-control-row {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .crosshair-segment {
+    align-self: stretch;
+  }
+
+  .crosshair-segment button {
+    flex: 1;
+    padding: 6px 7px;
+  }
+}

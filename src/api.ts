@@ -2,6 +2,7 @@ import type {
   ActiveMatch,
   AnalyticsHeroStats,
   BuildSearchResult,
+  CrosshairSettings,
   EnemyStats,
   Hero,
   HeroAssetItem,
@@ -26,6 +27,7 @@ import type {
   SteamProfile,
 } from './types';
 import { accountIdToSteam64, parseSteamProfileXml } from './lib/account';
+import { crosshairSettingsParams } from './lib/crosshair';
 import { parseSteamCommunityXml, type SteamCommunityInfo } from './lib/dossier';
 
 export const API_BASE = 'https://api.deadlock-api.com';
@@ -512,4 +514,49 @@ export function getHeroLeaderboard(heroId: number, region: string): Promise<Hero
     });
   leaderboardCache.set(key, promise);
   return promise;
+}
+
+/* ---------- Прицелы ---------- */
+
+const crosshairDecodeCache = new Map<string, Promise<CrosshairSettings>>();
+
+export function getCrosshairSettingsFromCode(code: string): Promise<CrosshairSettings> {
+  const key = code.trim();
+  const cached = crosshairDecodeCache.get(key);
+  if (cached) return cached;
+  const params = new URLSearchParams({ code: key });
+  const promise = request<CrosshairSettings>(`/v1/crosshair/code/settings?${params}`, 15000).catch((error) => {
+    crosshairDecodeCache.delete(key);
+    throw error;
+  });
+  crosshairDecodeCache.set(key, promise);
+  return promise;
+}
+
+const crosshairCodeCache = new Map<string, Promise<string>>();
+
+export function getCrosshairCode(settings: CrosshairSettings): Promise<string> {
+  const params = crosshairSettingsParams(settings);
+  const key = params.toString();
+  const cached = crosshairCodeCache.get(key);
+  if (cached) return cached;
+  const promise = request<{ code: string }>(`/v1/crosshair/settings/code?${params}`, 15000)
+    .then((data) => data.code)
+    .catch((error) => {
+      crosshairCodeCache.delete(key);
+      throw error;
+    });
+  crosshairCodeCache.set(key, promise);
+  return promise;
+}
+
+export function getCrosshairImageUrl(
+  settings: CrosshairSettings,
+  screenHeight: number,
+  scale = 4,
+): string {
+  const params = crosshairSettingsParams(settings);
+  params.set('screen_height', String(screenHeight));
+  params.set('scale', String(scale));
+  return `${API_BASE}/v1/crosshair/settings/image?${params}`;
 }

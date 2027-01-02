@@ -8,6 +8,7 @@ export type Route =
   | { name: 'meta' }
   | { name: 'heroes' }
   | { name: 'hero'; slug: string }
+  | { name: 'crosshair' }
   | { name: 'items' }
   | { name: 'builds' }
   | { name: 'patches' }
@@ -26,6 +27,7 @@ export function parseHash(hash: string): Route {
   if (segments[0] === 'heroes') {
     return segments[1] ? { name: 'hero', slug: decodeURIComponent(segments[1]) } : { name: 'heroes' };
   }
+  if (segments[0] === 'crosshair') return { name: 'crosshair' };
   if (segments[0] === 'items') return { name: 'items' };
   if (segments[0] === 'builds') return { name: 'builds' };
   if (segments[0] === 'patches') {
