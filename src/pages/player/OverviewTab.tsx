@@ -4,7 +4,7 @@ import { getSteamProfiles } from '../../api';
 import { LineChart } from '../../components/LineChart';
 import { CompactMatchRow, HeroAvatar } from '../../components/MatchBits';
 import {
-  activityWeeks,
+  activityMonth,
   buildRatingSeries,
   currentStreak,
   heroPool,
@@ -16,6 +16,7 @@ import {
   sortByNewest,
   summarizeMatches,
   toPeopleRows,
+  WEEKDAYS_SHORT,
   type OutcomeKind,
 } from '../../lib/account';
 import { playerPath } from '../../lib/router';
@@ -28,6 +29,7 @@ import {
   fmtInt,
   fmtKda,
   fmtMatches,
+  fmtMonth,
   fmtPercent,
   fmtSigned,
   initials,
@@ -63,7 +65,8 @@ export function OverviewTab({
   const recentMatches = useMemo(() => history.slice(0, 6), [history]);
   const trail = useMemo(() => history.slice(0, 12), [history]);
   const week = useMemo(() => lastDaysActivity(history, 7), [history]);
-  const weeks = useMemo(() => activityWeeks(history, 12), [history]);
+  const month = useMemo(() => activityMonth(history), [history]);
+  const monthLabel = fmtMonth(month.monthStart);
   const topMates = useMemo(() => toPeopleRows(bundle.mates).slice(0, 3), [bundle.mates]);
   const topEnemies = useMemo(() => toPeopleRows(bundle.enemies).slice(0, 3), [bundle.enemies]);
   const socialIdsKey = useMemo(
@@ -310,22 +313,33 @@ export function OverviewTab({
           <div className="panel__head">
             <div>
               <p className="panel__eyebrow">Активность</p>
-              <h3>Последние 12 недель</h3>
+              <h3>{monthLabel}</h3>
             </div>
-            <span className="panel__stamp">{fmtInt(weeks.flat().reduce((sum, day) => sum + day.total, 0))} матчей</span>
+            <span className="panel__stamp">{fmtInt(month.total)} матчей</span>
           </div>
-          <div className="activity-weeks" aria-label="Календарь активности за 12 недель">
-            {weeks.map((column, columnIndex) => (
-              <div className="activity-weeks__col" key={columnIndex}>
-                {column.map((day) => (
+          <div className="activity-calendar" aria-label={`Календарь активности за ${monthLabel}`}>
+            <div className="activity-calendar__weekdays" aria-hidden>
+              {WEEKDAYS_SHORT.map((weekday) => (
+                <span key={weekday}>{weekday}</span>
+              ))}
+            </div>
+            <div className="activity-grid">
+              {month.weeks.flat().map((day, index) =>
+                day ? (
                   <span
                     key={day.dayStart}
-                    className={`activity-cell ${day.wins > 0 && day.losses > 0 ? 'is-mixed' : day.wins > 0 ? 'is-win' : day.losses > 0 ? 'is-loss' : ''}`}
+                    className={`activity-day ${day.wins > 0 && day.losses > 0 ? 'is-mixed' : day.wins > 0 ? 'is-win' : day.losses > 0 ? 'is-loss' : ''}`}
                     title={`${fmtDate(day.dayStart)}: ${day.wins} W · ${day.losses} L`}
-                  />
-                ))}
-              </div>
-            ))}
+                    aria-label={`${fmtDate(day.dayStart)}: ${day.wins} побед, ${day.losses} поражений`}
+                  >
+                    <b>{new Date(day.dayStart * 1000).getDate()}</b>
+                    {day.total > 0 && <small>{day.wins}W {day.losses}L</small>}
+                  </span>
+                ) : (
+                  <span key={`pad-${index}`} className="activity-day activity-day--pad" aria-hidden />
+                ),
+              )}
+            </div>
           </div>
           <div className="activity-legend">
             <span><i className="is-win" /> победа</span>

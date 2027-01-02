@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  activityWeeks,
+  activityMonth,
   buildActivity,
   buildRatingSeries,
   currentStreak,
@@ -54,12 +54,31 @@ describe('activity by days', () => {
     expect(days.reduce((sum, item) => sum + item.total, 0)).toBe(3);
   });
 
-  it('строит сетку из 12 недель по 7 дней и кладёт матчи в нужный день', () => {
-    const weeks = activityWeeks([match({ player_match_outcome: 1, start_time: now })], 12, now);
-    expect(weeks).toHaveLength(12);
-    expect(weeks.every((week) => week.length === 7)).toBe(true);
-    expect(weeks[11][0]).toMatchObject({ wins: 1, total: 1 });
-    expect(weeks[11][6].total).toBe(0);
+  it('строит календарь текущего месяца по неделям пн→вс с датами и матчами', () => {
+    const july = Math.floor(new Date(2026, 6, 15, 12, 0, 0).getTime() / 1000);
+    const month = activityMonth(
+      [
+        match({ player_match_outcome: 1, start_time: Math.floor(new Date(2026, 6, 1, 12, 0, 0).getTime() / 1000) }),
+        match({ player_match_outcome: 2, start_time: Math.floor(new Date(2026, 6, 15, 10, 0, 0).getTime() / 1000) }),
+        match({ player_match_outcome: 1, start_time: Math.floor(new Date(2026, 5, 30, 10, 0, 0).getTime() / 1000) }),
+      ],
+      july,
+    );
+    expect(month.weeks).toHaveLength(5);
+    expect(month.weeks.every((week) => week.length === 7)).toBe(true);
+    expect(month.weeks[0][0]).toBeNull();
+    expect(month.weeks[0][1]).toBeNull();
+    expect(month.weeks[0][2]).toMatchObject({ wins: 1, losses: 0, total: 1 });
+    const days = month.weeks.flat().filter((day) => day !== null);
+    expect(days).toHaveLength(31);
+    expect(new Date(days[0].dayStart * 1000).getDate()).toBe(1);
+    expect(new Date(days[days.length - 1].dayStart * 1000).getDate()).toBe(31);
+    expect(days.find((day) => new Date(day.dayStart * 1000).getDate() === 15)).toMatchObject({
+      wins: 0,
+      losses: 1,
+      total: 1,
+    });
+    expect(month.total).toBe(2);
   });
 });
 
