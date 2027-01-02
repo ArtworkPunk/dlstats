@@ -163,7 +163,7 @@ body::before {
 /* ---------- Фон: тематические панно Deadlock во всю ширину страницы ---------- */
 
 .zine-bg {
-  position: absolute;
+  position: fixed;
   inset: 0;
   z-index: -1;
   overflow: hidden;
@@ -256,10 +256,9 @@ body::before {
     radial-gradient(circle, rgba(0, 0, 0, 0.5) 1.2px, transparent 1.55px) 0 0 / 6px 6px,
     linear-gradient(
       180deg,
-      color-mix(in srgb, var(--zine-bg) 70%, transparent) 0%,
-      color-mix(in srgb, var(--zine-bg) 56%, transparent) 42%,
-      color-mix(in srgb, var(--zine-bg) 56%, transparent) 60%,
-      color-mix(in srgb, var(--zine-bg) 74%, transparent) 100%
+      color-mix(in srgb, var(--zine-bg) 60%, transparent) 0%,
+      color-mix(in srgb, var(--zine-bg) 56%, transparent) 50%,
+      color-mix(in srgb, var(--zine-bg) 60%, transparent) 100%
     );
   pointer-events: none;
 }
