@@ -209,7 +209,7 @@ export async function getPlayerBundle(accountId: number): Promise<PlayerBundle> 
     [
       'Статистика героев',
       request<HeroStats[]>(
-        `/v1/players/hero-stats?account_ids=${accountId}&game_mode=normal,street_brawl`,
+        `/v1/players/hero-stats?account_ids=${accountId}&game_mode=normal`,
       ),
     ],
     ['Напарники', request<MateStats[]>(`/v1/players/${accountId}/mate-stats`)],
@@ -652,7 +652,7 @@ export function getHeroMetricDistribution(heroId: number): Promise<PlayerMetrics
   const params = new URLSearchParams({
     bucket: 'hero',
     hero_ids: String(heroId),
-    game_mode: 'normal,street_brawl',
+    game_mode: 'normal',
   });
   const promise = request<PlayerMetricsBucket[]>(`/v1/analytics/player-stats/metrics?${params}`, 45000)
     .then((list) => list.find((item) => item.bucket === heroId) ?? list[0] ?? null)
