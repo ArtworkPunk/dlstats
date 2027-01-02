@@ -205,8 +205,6 @@ export function OverviewTab({
         })}
       </div>
 
-      <PercentilePanel bundle={bundle} heroMap={heroMap} />
-
       <div className="overview-grid overview-grid--top">
         <section className="panel rating-panel">
           <div className="panel__head">
@@ -515,6 +513,8 @@ export function OverviewTab({
           ))}
         </div>
       )}
+
+      <PercentilePanel bundle={bundle} heroMap={heroMap} />
     </div>
   );
 }
