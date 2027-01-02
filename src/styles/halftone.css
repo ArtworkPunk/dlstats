@@ -214,6 +214,8 @@ body::before {
   pointer-events: none;
 }
 
+/* Статичный кадр: transform-анимация картинки создаёт композитный слой,
+ * который в Chrome не перерисовывается при росте высоты страницы после загрузки данных. */
 .zine-bg__poster img {
   display: block;
   width: 100%;
@@ -221,20 +223,10 @@ body::before {
   object-fit: cover;
   filter: grayscale(1) contrast(1.22) brightness(1.04);
   transform: scale(1.05);
-  animation: zine-panel-pan 36s ease-in-out infinite alternate;
   user-select: none;
 }
 
-@keyframes zine-panel-pan {
-  from {
-    transform: scale(1.05) translate3d(-1.2%, -0.6%, 0);
-  }
-  to {
-    transform: scale(1.07) translate3d(1.2%, 0.6%, 0);
-  }
-}
-
-/* Двухцветная шелкография: тема задаёт тон, картинка — свет и тень. */
+/* Шелкография: тема задаёт тон, картинка — свет и тень. */
 .zine-bg__poster::before {
   content: '';
   position: absolute;
@@ -270,7 +262,6 @@ body::before {
 
 .zine-bg__poster--one img {
   object-position: 50% 32%;
-  animation-duration: 34s;
 }
 
 .zine-bg__poster--two {
@@ -279,8 +270,6 @@ body::before {
 
 .zine-bg__poster--two img {
   object-position: 50% 48%;
-  animation-direction: alternate-reverse;
-  animation-duration: 40s;
 }
 
 .zine-bg__poster--three {
@@ -289,7 +278,6 @@ body::before {
 
 .zine-bg__poster--three img {
   object-position: 50% 30%;
-  animation-delay: -8s;
 }
 
 /* ---------- Общая типографика: постерный гротеск и рукописные пометки ---------- */
@@ -1450,11 +1438,6 @@ body::before {
 @media (prefers-reduced-motion: reduce) {
   .home-title {
     transform: none;
-  }
-
-  .zine-bg__poster img {
-    animation: none;
-    transform: scale(1.05);
   }
 
   .home-hero__art:hover .hero-collage__card--1 {
