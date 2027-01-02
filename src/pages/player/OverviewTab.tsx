@@ -35,6 +35,7 @@ import {
   initials,
   plural,
 } from '../../lib/format';
+import { PercentilePanel } from './PercentilePanel';
 import type { PlayerTabProps } from './shared';
 import { EmptyInline } from './shared';
 
@@ -203,6 +204,8 @@ export function OverviewTab({
           );
         })}
       </div>
+
+      <PercentilePanel bundle={bundle} heroMap={heroMap} />
 
       <div className="overview-grid overview-grid--top">
         <section className="panel rating-panel">

@@ -2463,8 +2463,67 @@ button.item-tree__ref:hover {
   }
 }
 
+/* Мир игры, рекорды героев, распределение бейджей и WPA */
+
+.meta-game-kpi {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-top: 12px;
+}
+
+.meta-table--compact {
+  min-width: 420px;
+}
+
+.badge-dist {
+  margin-top: 12px;
+}
+
+.item-wpa-block .item-kpis {
+  margin-bottom: 10px;
+}
+
+.item-wpa__error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.item-wpa-grade--clearly_better,
+.item-wpa-grade--better,
+.item-kpis strong.is-positive {
+  color: var(--win);
+}
+
+.item-wpa-grade--clearly_worse,
+.item-wpa-grade--worse,
+.item-kpis strong.is-negative {
+  color: var(--loss);
+}
+
+.item-wpa-grade--unclear {
+  color: var(--muted);
+}
+
+.notice--warning > span {
+  flex: 1;
+}
+
+@media (max-width: 1040px) {
+  .meta-game-kpi {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 720px) {
   .meta-movers {
     grid-template-columns: 1fr;
+  }
+
+  .meta-game-kpi {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

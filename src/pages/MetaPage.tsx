@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { ChevronDown, RefreshCw } from 'lucide-react';
 import {
+  getBadgeDistribution,
+  getGameStats,
   getHeroBadgeStats,
   getHeroMetaStats,
+  getHeroScoreboard,
   getHeroWeeklyStats,
   getItemStats,
   getRankDistribution,
@@ -10,24 +13,36 @@ import {
   loadRanks,
 } from '../api';
 import { ErrorState, MoreTools, PageHead, PageShell } from '../components/Layout';
+import { LoadingBanner } from '../components/LoadingBanner';
 import { HeroAvatar } from '../components/MatchBits';
 import {
+  HERO_SCOREBOARDS,
   META_RANK_FILTERS,
   TIER_LETTERS,
   assignWinrateTiers,
+  buildBadgeTierDistribution,
   buildHeroMeta,
   buildRankDistribution,
   buildTierMeta,
   buildWeekMovers,
+  formatScoreboardValue,
   type HeroMetaRow,
+  type HeroScoreboardMetric,
   type MetaRankTier,
   type TierLetter,
   type WeekMovers,
 } from '../lib/arena';
 import { heroPath } from '../lib/heroes';
 import { buildItemMeta, type MetaItemRow } from '../lib/items';
-import { fmtCompact, fmtDate, fmtDecimal, fmtInt, fmtKda, fmtMatches, fmtPercent } from '../lib/format';
-import type { AnalyticsHeroStats, Hero, Rank } from '../types';
+import { fmtCompact, fmtDate, fmtDecimal, fmtDuration, fmtInt, fmtKda, fmtMatches, fmtPercent } from '../lib/format';
+import type {
+  AnalyticsGameStats,
+  AnalyticsHeroStats,
+  BadgeDistributionEntry,
+  Hero,
+  HeroScoreboardEntry,
+  Rank,
+} from '../types';
 
 type SortKey = 'winrate' | 'pickrate' | 'kda' | 'damage';
 
@@ -74,6 +89,16 @@ export function MetaPage() {
   const [badgeError, setBadgeError] = useState<string | null>(null);
   const [itemRows, setItemRows] = useState<MetaItemRow[]>([]);
   const [movers, setMovers] = useState<WeekMovers | null>(null);
+  const [gameStats, setGameStats] = useState<AnalyticsGameStats | null>(null);
+  const [gameStatsLoading, setGameStatsLoading] = useState(true);
+  const [gameStatsError, setGameStatsError] = useState(false);
+  const [scoreMetric, setScoreMetric] = useState<HeroScoreboardMetric>('winrate');
+  const [scoreRows, setScoreRows] = useState<HeroScoreboardEntry[] | null>(null);
+  const [scoreLoading, setScoreLoading] = useState(true);
+  const [scoreError, setScoreError] = useState(false);
+  const [badgeDist, setBadgeDist] = useState<BadgeDistributionEntry[] | null>(null);
+  const [badgeDistLoading, setBadgeDistLoading] = useState(true);
+  const [badgeDistError, setBadgeDistError] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [loadedAt, setLoadedAt] = useState(0);
@@ -160,8 +185,70 @@ export function MetaPage() {
     };
   }, []);
 
+  useEffect(() => {
+    let alive = true;
+    setGameStatsLoading(true);
+    setGameStatsError(false);
+    getGameStats()
+      .then((list) => {
+        if (alive) setGameStats(list[0] ?? null);
+      })
+      .catch(() => {
+        if (alive) setGameStatsError(true);
+      })
+      .finally(() => {
+        if (alive) setGameStatsLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [refreshKey]);
+
+  useEffect(() => {
+    let alive = true;
+    setScoreRows(null);
+    setScoreLoading(true);
+    setScoreError(false);
+    getHeroScoreboard(scoreMetric)
+      .then((list) => {
+        if (alive) setScoreRows(list);
+      })
+      .catch(() => {
+        if (alive) setScoreError(true);
+      })
+      .finally(() => {
+        if (alive) setScoreLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [scoreMetric, refreshKey]);
+
+  useEffect(() => {
+    let alive = true;
+    setBadgeDistLoading(true);
+    setBadgeDistError(false);
+    getBadgeDistribution()
+      .then((list) => {
+        if (alive) setBadgeDist(list);
+      })
+      .catch(() => {
+        if (alive) setBadgeDistError(true);
+      })
+      .finally(() => {
+        if (alive) setBadgeDistLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [refreshKey]);
+
   const heroMap = useMemo(() => new Map(heroes.map((hero) => [hero.id, hero])), [heroes]);
   const rankMap = useMemo(() => new Map(ranks.map((rank) => [rank.tier, rank])), [ranks]);
+  const badgeTierRows = useMemo(
+    () => (badgeDist ? buildBadgeTierDistribution(badgeDist) : []),
+    [badgeDist],
+  );
   const metaRows = useMemo(() => {
     if (rankTier === 'all') return rows;
     return badgeRows ? buildTierMeta(badgeRows, rankTier) : [];
@@ -505,6 +592,218 @@ export function MetaPage() {
                   );
                 })}
               </ol>
+            </section>
+
+            <section className="panel meta-panel" aria-label="Мир игры">
+              <div className="panel__head">
+                <div>
+                  <p className="panel__eyebrow">Мир игры</p>
+                  <h3>Средний матч Deadlock</h3>
+                </div>
+                <span className="panel__stamp">analytics / game-stats</span>
+              </div>
+              <p className="panel__note">
+                Агрегаты по всем обработанным матчам за доступный период. Показатели — в среднем на игрока за матч.
+              </p>
+              {gameStatsLoading ? (
+                <LoadingBanner compact label="Собираем статистику матчей…" />
+              ) : gameStatsError || !gameStats ? (
+                <p className="panel__note">Статистика матчей временно недоступна.</p>
+              ) : (
+                <dl className="arena-kpi meta-game-kpi">
+                  <div>
+                    <dt>Матчей</dt>
+                    <dd>{fmtInt(gameStats.total_matches)}</dd>
+                  </div>
+                  <div>
+                    <dt>Игроков</dt>
+                    <dd>{fmtInt(gameStats.total_players)}</dd>
+                  </div>
+                  <div>
+                    <dt>Длительность</dt>
+                    <dd>{fmtDuration(gameStats.avg_duration_s)}</dd>
+                  </div>
+                  <div>
+                    <dt>Убийства / смерти / помощь</dt>
+                    <dd>
+                      {fmtDecimal(gameStats.avg_kills, 1)} / {fmtDecimal(gameStats.avg_deaths, 1)} /{' '}
+                      {fmtDecimal(gameStats.avg_assists, 1)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>K/D</dt>
+                    <dd>{fmtDecimal(gameStats.avg_kd_ratio, 2)}</dd>
+                  </div>
+                  <div>
+                    <dt>Души за матч</dt>
+                    <dd>{fmtCompact(gameStats.avg_net_worth)}</dd>
+                  </div>
+                  <div>
+                    <dt>Урон игрокам</dt>
+                    <dd>{fmtCompact(gameStats.avg_player_damage)}</dd>
+                  </div>
+                  <div>
+                    <dt>Урон по боссам</dt>
+                    <dd>{fmtCompact(gameStats.avg_boss_damage)}</dd>
+                  </div>
+                  <div>
+                    <dt>Лечение</dt>
+                    <dd>{fmtCompact(gameStats.avg_player_healing)}</dd>
+                  </div>
+                  <div>
+                    <dt>Точность</dt>
+                    <dd>{fmtPercent(gameStats.avg_accuracy, 1)}</dd>
+                  </div>
+                  <div>
+                    <dt>Крит. выстрелы</dt>
+                    <dd>{fmtPercent(gameStats.avg_crit_rate, 1)}</dd>
+                  </div>
+                  <div>
+                    <dt>Крипы / нейтралы</dt>
+                    <dd>
+                      {fmtDecimal(gameStats.avg_creep_kills, 1)} / {fmtDecimal(gameStats.avg_neutral_kills, 1)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Первый босс середины</dt>
+                    <dd>{fmtDuration(gameStats.avg_first_mid_boss_time_s)}</dd>
+                  </div>
+                  <div>
+                    <dt>Босс середины убит</dt>
+                    <dd>{fmtPercent(gameStats.mid_boss_kill_rate, 1)}</dd>
+                  </div>
+                  <div>
+                    <dt>Заброшенные матчи</dt>
+                    <dd>{fmtPercent(gameStats.abandon_rate, 1)}</dd>
+                  </div>
+                  <div>
+                    <dt>Первый бафф</dt>
+                    <dd>{fmtDuration(gameStats.avg_first_permanent_buff_time_s)}</dd>
+                  </div>
+                </dl>
+              )}
+            </section>
+
+            <section className="panel meta-panel" aria-label="Рекорды героев">
+              <div className="panel__head">
+                <div>
+                  <p className="panel__eyebrow">Рекорды героев</p>
+                  <h3>Лучшие по метрике</h3>
+                </div>
+                <label className="filter filter--inline">
+                  <span>Метрика</span>
+                  <div className="select-wrap">
+                    <select
+                      value={scoreMetric}
+                      onChange={(event) => setScoreMetric(event.target.value as HeroScoreboardMetric)}
+                      aria-label="Метрика рекордов героев"
+                    >
+                      {HERO_SCOREBOARDS.map((option) => (
+                        <option key={option.id} value={option.id}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown size={16} aria-hidden />
+                  </div>
+                </label>
+              </div>
+              <p className="panel__note">Топ-10 героев по выбранной метрике среди всех обработанных матчей.</p>
+              {scoreLoading ? (
+                <LoadingBanner compact label="Считаем рекорды героев…" />
+              ) : scoreError || !scoreRows ? (
+                <p className="panel__note">Рекорды героев временно недоступны — попробуйте позже.</p>
+              ) : scoreRows.length === 0 ? (
+                <p className="panel__note">Нет данных.</p>
+              ) : (
+                <div className="meta-table-wrap">
+                  <table className="meta-table meta-table--compact">
+                    <thead>
+                      <tr>
+                        <th scope="col">#</th>
+                        <th scope="col">Герой</th>
+                        <th scope="col" className="num">
+                          Значение
+                        </th>
+                        <th scope="col" className="num">
+                          Матчи
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {scoreRows.slice(0, 10).map((row) => {
+                        const hero = heroMap.get(row.hero_id);
+                        return (
+                          <tr key={row.hero_id}>
+                            <td className="meta-rank">{String(row.rank).padStart(2, '0')}</td>
+                            <td>
+                              <div className="meta-hero-cell">
+                                <HeroAvatar hero={hero} heroId={row.hero_id} size="sm" />
+                                <span>
+                                  <strong>
+                                    <a href={`#${heroPath(hero)}`}>
+                                      {hero?.name ?? `Герой #${row.hero_id}`}
+                                    </a>
+                                  </strong>
+                                </span>
+                              </div>
+                            </td>
+                            <td className="num">
+                              <strong>{formatScoreboardValue(scoreMetric, row.value)}</strong>
+                            </td>
+                            <td className="num">{fmtInt(row.matches)}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+
+            <section className="panel meta-panel" aria-label="Распределение по бейджам">
+              <div className="panel__head">
+                <div>
+                  <p className="panel__eyebrow">Бейджи</p>
+                  <h3>Игроки по тирам званий</h3>
+                </div>
+                <span className="panel__stamp">analytics / badge-distribution</span>
+              </div>
+              <p className="panel__note">
+                Игроки — по званию из последнего рейтингового матча, матчи — по среднему бейджу матча. Доли считаются
+                среди игроков с рангом.
+              </p>
+              {badgeDistLoading ? (
+                <LoadingBanner compact label="Считаем распределение по бейджам…" />
+              ) : badgeDistError || !badgeDist ? (
+                <p className="panel__note">Распределение по бейджам временно недоступно.</p>
+              ) : (
+                <ol className="rank-dist badge-dist">
+                  {badgeTierRows.map((row) => {
+                    const rank = rankMap.get(row.tier);
+                    return (
+                      <li
+                        key={row.tier}
+                        className="rank-row"
+                        style={{ '--rank-color': rank?.color ?? '#9c8be6' } as CSSProperties}
+                      >
+                        <div className="rank-row__head">
+                          <span className="rank-row__name">
+                            <i aria-hidden /> {rank?.name ?? `Тир ${row.tier}`}
+                          </span>
+                          <strong>{fmtPercent(row.share, 1)}</strong>
+                        </div>
+                        <div className="rank-row__bar" aria-hidden>
+                          <i style={{ width: `${row.share * 100}%` }} />
+                        </div>
+                        <small>
+                          {fmtInt(row.players)} игроков · {fmtInt(row.matches)} матчей
+                        </small>
+                      </li>
+                    );
+                  })}
+                </ol>
+              )}
             </section>
 
             {itemRows.length > 0 && (

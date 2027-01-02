@@ -1,13 +1,17 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { ChevronDown, ExternalLink, RefreshCw } from 'lucide-react';
 import {
+  getAbilityMaxFirstStats,
   getHeroAbilities,
+  getHeroBanStats,
   getHeroBuild,
   getHeroBuildStats,
   getHeroCounterStats,
   getHeroItemStats,
   getHeroLeaderboard,
   getHeroMetaStats,
+  getHeroStatsFiltered,
+  getHeroSwapStats,
   getHeroSynergyStats,
   getPatches,
   loadHeroes,
@@ -17,11 +21,17 @@ import { ErrorState, MoreTools, PageHead, PageShell } from '../components/Layout
 import { LoadingBanner } from '../components/LoadingBanner';
 import { HeroAvatar, heroImage } from '../components/MatchBits';
 import { buildCategoryLabel, modsCost, rankHighTierBuilds, type RankedBuild } from '../lib/builds';
-import { fmtCompact, fmtInt, fmtKda, fmtPercent } from '../lib/format';
+import { fmtCompact, fmtInt, fmtKda, fmtMatches, fmtPercent } from '../lib/format';
 import {
   HERO_COMPLEXITY_LABELS,
+  HERO_DURATION_BUCKETS,
+  HERO_MODE_FILTERS,
+  HERO_RANK_FILTERS,
+  buildAbilityMaxFirst,
   buildAbilityView,
   buildBaseStats,
+  buildHeroBanSwap,
+  buildHeroDurationWinrate,
   buildHeroMatchups,
   buildHeroProfile,
   buildHeroSummary,
@@ -30,12 +40,17 @@ import {
   heroRoleLabel,
   pickHeroPatch,
   stripAbilityHtml,
+  type HeroBanSwapSummary,
+  type HeroDurationWinrateRow,
   type HeroMatchupRow,
+  type HeroModeFilter,
   type HeroProfile,
+  type HeroRankFilterId,
 } from '../lib/heroes';
 import { ITEMS, ITEM_CATALOG, SLOT_LABELS, buildHeroItemUsage, type HeroItemUsage } from '../lib/items';
 import { playerPath } from '../lib/router';
 import type {
+  AbilityMaxFirstStats,
   BuildSearchResult,
   Hero,
   HeroAssetItem,
@@ -234,6 +249,18 @@ export function HeroPage({ slug }: { slug: string }) {
   const [leaderboardLoading, setLeaderboardLoading] = useState(true);
   const [leaderboardError, setLeaderboardError] = useState(false);
 
+  const [maxFirstRaw, setMaxFirstRaw] = useState<AbilityMaxFirstStats[] | null>(null);
+  const [maxFirstError, setMaxFirstError] = useState(false);
+  const [banSwap, setBanSwap] = useState<HeroBanSwapSummary | null>(null);
+  const [banSwapLoading, setBanSwapLoading] = useState(true);
+  const [banSwapError, setBanSwapError] = useState(false);
+  const [durationMode, setDurationMode] = useState<HeroModeFilter>('normal');
+  const [durationRank, setDurationRank] = useState<HeroRankFilterId>('all');
+  const [durationRows, setDurationRows] = useState<HeroDurationWinrateRow[] | null>(null);
+  const [durationLoading, setDurationLoading] = useState(true);
+  const [durationError, setDurationError] = useState(false);
+  const [durationPartial, setDurationPartial] = useState(false);
+
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [slug]);
@@ -278,6 +305,40 @@ export function HeroPage({ slug }: { slug: string }) {
     setSynergies(null);
     setMatchupLoading(true);
     setMatchupError(false);
+    setMaxFirstRaw(null);
+    setMaxFirstError(false);
+    setBanSwap(null);
+    setBanSwapLoading(true);
+    setBanSwapError(false);
+
+    getAbilityMaxFirstStats(hero.id)
+      .then((rows) => {
+        if (alive) setMaxFirstRaw(rows);
+      })
+      .catch(() => {
+        if (alive) setMaxFirstError(true);
+      });
+
+    Promise.allSettled([getHeroBanStats(), getHeroSwapStats()])
+      .then(([banResult, swapResult]) => {
+        if (!alive) return;
+        if (banResult.status === 'rejected' && swapResult.status === 'rejected') {
+          setBanSwapError(true);
+          return;
+        }
+        const ban =
+          banResult.status === 'fulfilled'
+            ? banResult.value.find((row) => row.hero_id === hero.id)
+            : undefined;
+        const swap =
+          swapResult.status === 'fulfilled'
+            ? swapResult.value.find((row) => row.hero_id === hero.id)
+            : undefined;
+        setBanSwap(buildHeroBanSwap(ban, swap));
+      })
+      .finally(() => {
+        if (alive) setBanSwapLoading(false);
+      });
 
     getHeroMetaStats()
       .then((stats) => {
@@ -371,8 +432,58 @@ export function HeroPage({ slug }: { slug: string }) {
     };
   }, [hero, region, refreshKey]);
 
+  useEffect(() => {
+    if (!hero) return;
+    let alive = true;
+    setDurationRows(null);
+    setDurationLoading(true);
+    setDurationError(false);
+    setDurationPartial(false);
+    const rank = HERO_RANK_FILTERS.find((item) => item.id === durationRank);
+    Promise.allSettled(
+      HERO_DURATION_BUCKETS.map((bucket) =>
+        getHeroStatsFiltered({
+          gameMode: durationMode,
+          // API не умеет фильтровать Street Brawl по среднему бейджу.
+          minBadge: durationMode === 'normal' ? rank?.minBadge : undefined,
+          minDurationS: bucket.minDurationS,
+          maxDurationS: bucket.maxDurationS,
+        }),
+      ),
+    )
+      .then((results) => {
+        if (!alive) return;
+        const failed = results.filter((result) => result.status === 'rejected').length;
+        if (failed === results.length) {
+          setDurationError(true);
+          return;
+        }
+        setDurationPartial(failed > 0);
+        setDurationRows(
+          buildHeroDurationWinrate(
+            hero.id,
+            results.map((result) => (result.status === 'fulfilled' ? result.value : [])),
+          ),
+        );
+      })
+      .finally(() => {
+        if (alive) setDurationLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [hero, durationMode, durationRank, refreshKey]);
+
   const heroMap = useMemo(() => new Map(allHeroes.map((item) => [item.id, item])), [allHeroes]);
   const abilities = useMemo(() => (abilityAssets ?? []).map(buildAbilityView), [abilityAssets]);
+  const abilityNames = useMemo(
+    () => new Map((abilityAssets ?? []).map((asset) => [asset.id, asset.name])),
+    [abilityAssets],
+  );
+  const maxFirst = useMemo(
+    () => (maxFirstRaw ? buildAbilityMaxFirst(maxFirstRaw, abilityNames) : null),
+    [maxFirstRaw, abilityNames],
+  );
   const weapon = useMemo(() => abilityAssets?.find((asset) => asset.type === 'weapon') ?? null, [abilityAssets]);
   const baseStats = useMemo(() => (hero ? buildBaseStats(hero, weapon) : []), [hero, weapon]);
 
@@ -679,6 +790,182 @@ export function HeroPage({ slug }: { slug: string }) {
                 </article>
               ))}
             </div>
+          )}
+        </section>
+
+        <div className="hero-two-col">
+          <section className="panel hero-block" aria-label="Приоритет прокачки способностей">
+            <div className="panel__head">
+              <div>
+                <p className="panel__eyebrow">Порядок прокачки</p>
+                <h3>Какую способность качают первой</h3>
+              </div>
+              <span className="panel__stamp">ability-max-first-stats</span>
+            </div>
+            <p className="panel__note">
+              Доля игроков, которые первыми довели способность до максимума. Винрейт — среди матчей этих игроков.
+            </p>
+            {maxFirstError ? (
+              <p className="panel__note">Статистика приоритета способностей временно недоступна.</p>
+            ) : maxFirst === null ? (
+              <LoadingBanner compact label="Считаем порядок прокачки…" />
+            ) : maxFirst.length === 0 ? (
+              <p className="panel__note">Для этого героя пока нет данных о порядке прокачки.</p>
+            ) : (
+              <ol className="hero-maxfirst">
+                {maxFirst.map((row) => (
+                  <li className="hero-maxfirst__row" key={row.abilityId ?? 'none'}>
+                    <span className="hero-maxfirst__name">
+                      <strong>{row.name}</strong>
+                      <small>
+                        {fmtInt(row.players)} игроков · {fmtInt(row.matches)} матчей
+                      </small>
+                    </span>
+                    <span className="hero-maxfirst__share" aria-hidden>
+                      <i style={{ width: `${Math.round(row.share * 100)}%` }} />
+                    </span>
+                    <span className="hero-maxfirst__meta">
+                      <strong>{fmtPercent(row.share, 1)}</strong>
+                      <small>{fmtPercent(row.winrate, 1)} винрейт</small>
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
+
+          <section className="panel hero-block" aria-label="Баны и обмены героя">
+            <div className="panel__head">
+              <div>
+                <p className="panel__eyebrow">Пик и бан</p>
+                <h3>Баны и обмены</h3>
+              </div>
+              <span className="panel__stamp">hero-ban / hero-swap</span>
+            </div>
+            {banSwapLoading ? (
+              <LoadingBanner compact label="Загружаем баны и обмены…" />
+            ) : banSwapError || !banSwap ? (
+              <p className="panel__note">Статистика банов и обменов временно недоступна.</p>
+            ) : (
+              <>
+                <dl className="hero-bans">
+                  <div>
+                    <dt>Бан-рейт</dt>
+                    <dd>{fmtPercent(banSwap.banRate, 1)}</dd>
+                    <small>
+                      {fmtCompact(banSwap.bans)} банов на {fmtCompact(banSwap.banSample)} матчей
+                    </small>
+                  </div>
+                  <div>
+                    <dt>Свап в героя</dt>
+                    <dd>{fmtPercent(banSwap.swapInRate, 1)}</dd>
+                    <small>
+                      {fmtCompact(banSwap.swappedIn)} раз из {fmtCompact(banSwap.swapMatches)} матчей
+                    </small>
+                  </div>
+                  <div>
+                    <dt>Винрейт после свапа</dt>
+                    <dd>{fmtPercent(banSwap.swapInWinrate, 1)}</dd>
+                    <small>{fmtCompact(banSwap.swappedIn)} свапов в героя</small>
+                  </div>
+                  <div>
+                    <dt>Свап из героя</dt>
+                    <dd>{fmtPercent(banSwap.swapAwayRate, 1)}</dd>
+                    <small>
+                      {fmtCompact(banSwap.swappedAway)} из {fmtCompact(banSwap.pregamePicks)} пиков
+                    </small>
+                  </div>
+                </dl>
+                {banSwap.banSample === 0 && banSwap.swapMatches === 0 && (
+                  <p className="panel__note">Для этого героя пока нет данных о банах и обменах.</p>
+                )}
+                <p className="panel__note">
+                  Данные по разобранным демкам с 1 марта 2026 года: бан-рейт — доля матчей с известными банами, свапы
+                  — доля игроков с известным предматчевым героем.
+                </p>
+              </>
+            )}
+          </section>
+        </div>
+
+        <section className="panel hero-block" aria-label="Винрейт по длине матча">
+          <div className="panel__head">
+            <div>
+              <p className="panel__eyebrow">Длина матча</p>
+              <h3>Когда герой сильнее</h3>
+            </div>
+            <div className="hero-duration__filters">
+              <label className="filter filter--inline">
+                <span>Режим</span>
+                <div className="select-wrap">
+                  <select
+                    value={durationMode}
+                    onChange={(event) => setDurationMode(event.target.value as HeroModeFilter)}
+                    aria-label="Режим матчей"
+                  >
+                    {HERO_MODE_FILTERS.map((option) => (
+                      <option key={option.id} value={option.id}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown size={16} aria-hidden />
+                </div>
+              </label>
+              <label className="filter filter--inline">
+                <span>Звание</span>
+                <div className="select-wrap">
+                  <select
+                    value={durationMode === 'street_brawl' ? 'all' : durationRank}
+                    onChange={(event) => setDurationRank(event.target.value as HeroRankFilterId)}
+                    aria-label="Минимальное звание"
+                    disabled={durationMode === 'street_brawl'}
+                    title={durationMode === 'street_brawl' ? 'В Street Brawl звание не учитывается' : undefined}
+                  >
+                    {HERO_RANK_FILTERS.map((option) => (
+                      <option key={option.id} value={option.id}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown size={16} aria-hidden />
+                </div>
+              </label>
+            </div>
+          </div>
+          <p className="panel__note">
+            Винрейт героя в матчах разной длительности по выбранному фильтру. Звание считается по среднему бейджу
+            матча и учитывается только для обычных матчей.
+          </p>
+          {durationLoading ? (
+            <LoadingBanner compact label="Считаем винрейт по длине матчей…" />
+          ) : durationError || !durationRows ? (
+            <p className="panel__note">
+              Данные по длине матчей временно недоступны — попробуйте другой фильтр или обновите позже.
+            </p>
+          ) : (
+            <>
+              {durationPartial && (
+                <p className="panel__note">Часть корзин не загрузилась — показаны доступные данные.</p>
+              )}
+              <div className="hero-duration">
+                {durationRows.map((row) => (
+                  <article className="hero-duration__row" key={row.id}>
+                    <header>
+                      <strong>{row.label}</strong>
+                      <small>{fmtMatches(row.matches)}</small>
+                    </header>
+                    <div className="hero-duration__value">
+                      <strong>{fmtPercent(row.winrate, 1)}</strong>
+                      <small>винрейт</small>
+                    </div>
+                    <span className="hero-duration__bar" aria-hidden>
+                      <i style={{ width: `${Math.round((row.winrate ?? 0) * 100)}%` }} />
+                    </span>
+                  </article>
+                ))}
+              </div>
+            </>
           )}
         </section>
 

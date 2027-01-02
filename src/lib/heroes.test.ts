@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  buildAbilityMaxFirst,
   buildAbilityView,
   buildBaseStats,
+  buildHeroBanSwap,
   buildHeroDirectory,
+  buildHeroDurationWinrate,
   buildHeroMatchups,
   buildHeroProfile,
   buildHeroSummary,
@@ -166,6 +169,51 @@ describe('heroes helpers', () => {
     expect(summary).toContain('тире S');
     expect(summary).toContain('54,5%');
     expect(summary).toContain('35,9K');
+  });
+
+  it('строит рейтинг первых максимальных способностей и баны/обмены', () => {
+    const rows = buildAbilityMaxFirst(
+      [
+        { ability_id: 10, wins: 60, losses: 40, matches: 100, players: 50 },
+        { ability_id: null, wins: 20, losses: 20, matches: 40, players: 10 },
+        { ability_id: 11, wins: 70, losses: 30, matches: 100, players: 40 },
+      ],
+      new Map([[10, 'Дымовая завеса']]),
+    );
+    expect(rows.map((row) => row.name)).toEqual(['Дымовая завеса', 'Способность #11', 'Без максимальной способности']);
+    expect(rows[0].winrate).toBeCloseTo(0.6);
+    expect(rows[0].share).toBeCloseTo(0.5);
+    expect(rows[2].winrate).toBeCloseTo(0.5);
+
+    const banSwap = buildHeroBanSwap(
+      { hero_id: 13, bucket: 0, bans: 25, matches: 100 },
+      { hero_id: 13, bucket: 0, matches: 80, swapped_in: 20, swapped_in_wins: 12, pregame_picks: 90, swapped_away: 9 },
+    );
+    expect(banSwap.banRate).toBeCloseTo(0.25);
+    expect(banSwap.swapInRate).toBeCloseTo(0.25);
+    expect(banSwap.swapInWinrate).toBeCloseTo(0.6);
+    expect(banSwap.swapAwayRate).toBeCloseTo(0.1);
+    expect(buildHeroBanSwap(undefined, undefined)).toMatchObject({
+      banRate: null,
+      swapInRate: null,
+      swapAwayRate: null,
+      banSample: 0,
+    });
+  });
+
+  it('считает винрейт по корзинам длительности', () => {
+    const rows = buildHeroDurationWinrate(13, [
+      [stats({ hero_id: 13, wins: 30, losses: 10, matches: 40 })],
+      [
+        stats({ hero_id: 13, wins: 50, losses: 50, matches: 100 }),
+        stats({ hero_id: 1, wins: 90, losses: 10, matches: 100 }),
+      ],
+      [],
+    ]);
+    expect(rows.map((row) => row.id)).toEqual(['short', 'mid', 'long']);
+    expect(rows[0].winrate).toBeCloseTo(0.75);
+    expect(rows[1].winrate).toBeCloseTo(0.5);
+    expect(rows[2]).toMatchObject({ matches: 0, winrate: null });
   });
 
   it('находит последний патч с упоминанием героя', () => {

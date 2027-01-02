@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest';
 import {
   assignWinrateTiers,
   badgeBucketTier,
+  buildBadgeTierDistribution,
   buildHeroMeta,
   buildRankDistribution,
   buildTierMeta,
   buildWeekMovers,
   filterLiveMatches,
+  formatScoreboardValue,
   liveMatchKind,
   liveModeLabel,
   liveNetWorth,
@@ -15,6 +17,7 @@ import {
   matchElapsedSeconds,
   pulseScore,
 } from './arena';
+import { fmtInt } from './format';
 import type { ActiveMatch, AnalyticsHeroStats, RankDistributionEntry } from '../types';
 
 function active(overrides: Partial<ActiveMatch> = {}): ActiveMatch {
@@ -181,5 +184,24 @@ describe('Мета Арены', () => {
     expect(movers.fallers[0].delta).toBeCloseTo(-0.2);
     expect(movers.risers.map((row) => row.heroId)).not.toContain(3);
     expect(buildWeekMovers([heroStats({ bucket: 100 })]).risers).toEqual([]);
+  });
+
+  it('форматирует метрики рекордов героев и агрегирует бейджи по тирам', () => {
+    expect(formatScoreboardValue('winrate', 0.5672)).toBe('56,7%');
+    expect(formatScoreboardValue('avg_kills_per_match', 6.76)).toBe('6,8');
+    expect(formatScoreboardValue('avg_player_damage_per_match', 44124)).toBe(fmtInt(44124));
+    expect(formatScoreboardValue('winrate', Number.NaN)).toBe('—');
+
+    const dist = buildBadgeTierDistribution([
+      { badge_level: 11, total_matches: 10, unique_players: 100 },
+      { badge_level: 15, total_matches: 20, unique_players: 300 },
+      { badge_level: 91, total_matches: 50, unique_players: 600 },
+    ]);
+    expect(dist.map((row) => [row.tier, row.players, row.matches])).toEqual([
+      [1, 400, 30],
+      [9, 600, 50],
+    ]);
+    expect(dist[0].share).toBeCloseTo(0.4);
+    expect(buildBadgeTierDistribution([])).toEqual([]);
   });
 });

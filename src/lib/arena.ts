@@ -1,4 +1,5 @@
-import type { ActiveMatch, AnalyticsHeroStats, RankDistributionEntry } from '../types';
+import type { ActiveMatch, AnalyticsHeroStats, BadgeDistributionEntry, RankDistributionEntry } from '../types';
+import { fmtDecimal, fmtInt, fmtPercent } from './format';
 
 /* ---------- Пульс Арены: живые матчи ---------- */
 
@@ -132,6 +133,65 @@ export function buildRankDistribution(entries: RankDistributionEntry[]): RankSha
   return [...byRank.entries()]
     .sort((a, b) => a[0] - b[0])
     .map(([rank, players]) => ({ rank, players, share: total ? players / total : 0 }));
+}
+
+/* ---------- Рекорды героев и распределение бейджей ---------- */
+
+export type HeroScoreboardMetric =
+  | 'winrate'
+  | 'avg_player_damage_per_match'
+  | 'avg_net_worth_per_match'
+  | 'avg_kills_per_match'
+  | 'avg_assists_per_match'
+  | 'avg_last_hits_per_match'
+  | 'avg_hero_bullets_hit_per_match'
+  | 'avg_permanent_buffs_per_match';
+
+export const HERO_SCOREBOARDS: { id: HeroScoreboardMetric; label: string; format: 'percent' | 'decimal' | 'int' }[] = [
+  { id: 'winrate', label: 'Винрейт', format: 'percent' },
+  { id: 'avg_player_damage_per_match', label: 'Урон за матч', format: 'int' },
+  { id: 'avg_net_worth_per_match', label: 'Души за матч', format: 'int' },
+  { id: 'avg_kills_per_match', label: 'Убийства за матч', format: 'decimal' },
+  { id: 'avg_assists_per_match', label: 'Помощь за матч', format: 'decimal' },
+  { id: 'avg_last_hits_per_match', label: 'Добивания за матч', format: 'int' },
+  { id: 'avg_hero_bullets_hit_per_match', label: 'Попадания пуль', format: 'int' },
+  { id: 'avg_permanent_buffs_per_match', label: 'Постоянные баффы', format: 'decimal' },
+];
+
+export function formatScoreboardValue(metric: HeroScoreboardMetric, value: number): string {
+  if (!Number.isFinite(value)) return '—';
+  const format = HERO_SCOREBOARDS.find((item) => item.id === metric)?.format ?? 'decimal';
+  if (format === 'percent') return fmtPercent(value, 1);
+  if (format === 'int') return fmtInt(value);
+  return fmtDecimal(value, 1);
+}
+
+export interface BadgeTierRow {
+  tier: number;
+  players: number;
+  matches: number;
+  share: number;
+}
+
+/** Схлопывает бейджи 11..116 в тиры 1..11; доля — по числу игроков. */
+export function buildBadgeTierDistribution(entries: BadgeDistributionEntry[]): BadgeTierRow[] {
+  const byTier = new Map<number, { players: number; matches: number }>();
+  for (const entry of entries) {
+    const tier = Math.floor(entry.badge_level / 10);
+    const current = byTier.get(tier) ?? { players: 0, matches: 0 };
+    current.players += entry.unique_players;
+    current.matches += entry.total_matches;
+    byTier.set(tier, current);
+  }
+  const totalPlayers = [...byTier.values()].reduce((sum, row) => sum + row.players, 0);
+  return [...byTier.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([tier, row]) => ({
+      tier,
+      players: row.players,
+      matches: row.matches,
+      share: totalPlayers ? row.players / totalPlayers : 0,
+    }));
 }
 
 /* ---------- Тир-листы по званиям ---------- */

@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Search, X } from 'lucide-react';
-import { getItemStats } from '../api';
+import { getItemStats, getItemWpaStats } from '../api';
 import { MoreTools, PageHead, PageShell } from '../components/Layout';
+import { LoadingBanner } from '../components/LoadingBanner';
 import { fmtDecimal, fmtInt, fmtPercent } from '../lib/format';
 import {
   ITEM_SORTS,
@@ -13,9 +14,11 @@ import {
   SLOT_LABELS,
   sortShopItems,
   summarizeItemStats,
+  summarizeItemWpa,
   type ItemSort,
   type ItemStatSummary,
   type ItemSlot,
+  type ItemWpaSummary,
   type ShopItem,
 } from '../lib/items';
 
@@ -71,11 +74,17 @@ function UpgradeLinks({
 function ItemDetail({
   item,
   stats,
+  wpa,
+  wpaStatus,
+  onRetryWpa,
   onClose,
   onSelect,
 }: {
   item: ShopItem;
   stats?: ItemStatSummary;
+  wpa?: ItemWpaSummary;
+  wpaStatus: 'idle' | 'loading' | 'ready' | 'error';
+  onRetryWpa: () => void;
   onClose: () => void;
   onSelect: (id: number) => void;
 }) {
@@ -149,6 +158,49 @@ function ItemDetail({
             </div>
           </section>
         )}
+        <section className="item-stats-block item-wpa-block" aria-label="WPA предмета">
+          <p className="item-modal__eyebrow">WPA · экспериментально</p>
+          {wpaStatus === 'loading' || wpaStatus === 'idle' ? (
+            <LoadingBanner compact label="Считаем WPA предмета…" />
+          ) : wpaStatus === 'error' ? (
+            <div className="item-wpa__error">
+              <span>WPA временно недоступен.</span>
+              <button type="button" className="btn btn--ghost btn--sm" onClick={onRetryWpa}>
+                Повторить
+              </button>
+            </div>
+          ) : wpa ? (
+            <>
+              <div className="item-kpis">
+                <div>
+                  <small>Оценка</small>
+                  <strong className={`item-wpa-grade item-wpa-grade--${wpa.grade}`}>{wpa.gradeLabel}</strong>
+                </div>
+                <div>
+                  <small>WPA</small>
+                  <strong className={wpa.wpa > 0 ? 'is-positive' : wpa.wpa < 0 ? 'is-negative' : ''}>
+                    {wpa.wpa > 0 ? '+' : ''}
+                    {fmtDecimal(wpa.wpa, 1)} п.п.
+                  </strong>
+                </div>
+                <div>
+                  <small>Интервал</small>
+                  <strong>
+                    {fmtDecimal(wpa.wpaLow, 1)}…{fmtDecimal(wpa.wpaHigh, 1)}
+                  </strong>
+                </div>
+              </div>
+              <p className="panel__note">
+                На сколько процентных пунктов предмет повышает шанс победы в сопоставимых ситуациях. Покупок:{' '}
+                {fmtInt(wpa.purchases)}. Экспериментальная метрика Deadlock API, может измениться.
+              </p>
+            </>
+          ) : (
+            <p className="panel__note">
+              Для этого предмета пока нет WPA-статистики: нужно не менее 20 покупок в выборке.
+            </p>
+          )}
+        </section>
         {(tree.components.length > 0 || tree.upgradesTo.length > 0) && (
           <section className="item-tree" aria-label="Дерево апгрейдов">
             <p className="item-modal__eyebrow">Дерево апгрейдов</p>
@@ -169,6 +221,8 @@ export function ItemsPage() {
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [stats, setStats] = useState<Map<number, ItemStatSummary>>(new Map());
   const [statsFailed, setStatsFailed] = useState(false);
+  const [wpa, setWpa] = useState<Map<number, ItemWpaSummary>>(new Map());
+  const [wpaStatus, setWpaStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -187,6 +241,18 @@ export function ItemsPage() {
       alive = false;
     };
   }, []);
+
+  const needWpa = sort === 'wpa' || selectedId != null;
+  useEffect(() => {
+    if (!needWpa || wpaStatus !== 'idle') return;
+    setWpaStatus('loading');
+    getItemWpaStats()
+      .then((list) => {
+        setWpa(summarizeItemWpa(list));
+        setWpaStatus('ready');
+      })
+      .catch(() => setWpaStatus('error'));
+  }, [needWpa, wpaStatus]);
 
   const allItems = useMemo(() => shopItems(), []);
   const selected = useMemo(
@@ -207,7 +273,7 @@ export function ItemsPage() {
     () => filterShopItems(allItems, query, slot, tier),
     [allItems, query, slot, tier],
   );
-  const sorted = useMemo(() => sortShopItems(filtered, sort, stats), [filtered, sort, stats]);
+  const sorted = useMemo(() => sortShopItems(filtered, sort, stats, wpa), [filtered, sort, stats, wpa]);
   const groups = useMemo(() => groupItemsByTier(sorted), [sorted]);
 
   const slotCounts = useMemo(() => {
@@ -310,6 +376,18 @@ export function ItemsPage() {
           </p>
         )}
 
+        {sort === 'wpa' && wpaStatus === 'loading' && (
+          <LoadingBanner compact label="Считаем WPA предметов…" />
+        )}
+        {sort === 'wpa' && wpaStatus === 'error' && (
+          <div className="notice notice--warning" role="status">
+            <span>WPA временно недоступен — предметы показаны без сортировки по WPA.</span>
+            <button type="button" className="btn btn--ghost btn--sm" onClick={() => setWpaStatus('idle')}>
+              Повторить
+            </button>
+          </div>
+        )}
+
         {sorted.length === 0 ? (
           <div className="panel empty-panel">
             <span className="empty-panel__sigil">∅</span>
@@ -352,6 +430,9 @@ export function ItemsPage() {
         <ItemDetail
           item={selected}
           stats={stats.get(selected.id)}
+          wpa={wpa.get(selected.id)}
+          wpaStatus={wpaStatus}
+          onRetryWpa={() => setWpaStatus('idle')}
           onClose={() => setSelectedId(null)}
           onSelect={setSelectedId}
         />

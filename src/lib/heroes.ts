@@ -1,10 +1,13 @@
 import { assignWinrateTiers, buildHeroMeta, type HeroMetaRow, type TierLetter } from './arena';
 import { fmtDecimal, fmtInt, fmtKda, fmtPercent } from './format';
 import type {
+  AbilityMaxFirstStats,
   AnalyticsHeroStats,
   Hero,
   HeroAssetItem,
+  HeroBanStats,
   HeroCounterStat,
+  HeroSwapStats,
   HeroSynergyStat,
   PatchNote,
 } from '../types';
@@ -333,6 +336,125 @@ export function buildHeroSummary(input: HeroSummaryInput): string {
     parts.push(`Сильнее всего в паре с ${input.partner.name} (${fmtPercent(input.partner.winrate, 1)}).`);
   }
   return parts.join(' ');
+}
+
+/* ---------- Приоритет способностей, баны, обмены и длина матча ---------- */
+
+export interface AbilityMaxFirstRow {
+  abilityId: number | null;
+  name: string;
+  winrate: number;
+  matches: number;
+  players: number;
+  share: number;
+}
+
+/** Кто какую способность качает до максимума первой; null — не прокачал ни одну первой. */
+export function buildAbilityMaxFirst(
+  rows: AbilityMaxFirstStats[],
+  abilityNames: Map<number, string>,
+): AbilityMaxFirstRow[] {
+  const totalPlayers = rows.reduce((sum, row) => sum + row.players, 0);
+  return rows
+    .map((row) => {
+      const decided = row.wins + row.losses;
+      return {
+        abilityId: row.ability_id,
+        name:
+          row.ability_id == null
+            ? 'Без максимальной способности'
+            : abilityNames.get(row.ability_id) ?? `Способность #${row.ability_id}`,
+        winrate: decided ? row.wins / decided : 0,
+        matches: row.matches,
+        players: row.players,
+        share: totalPlayers ? row.players / totalPlayers : 0,
+      };
+    })
+    .sort((a, b) => b.players - a.players || b.matches - a.matches);
+}
+
+export interface HeroBanSwapSummary {
+  banRate: number | null;
+  bans: number;
+  banSample: number;
+  swapInRate: number | null;
+  swappedIn: number;
+  swapInWinrate: number | null;
+  swapAwayRate: number | null;
+  swappedAway: number;
+  pregamePicks: number;
+  swapMatches: number;
+}
+
+export function buildHeroBanSwap(
+  ban: HeroBanStats | undefined,
+  swap: HeroSwapStats | undefined,
+): HeroBanSwapSummary {
+  return {
+    banRate: ban && ban.matches > 0 ? ban.bans / ban.matches : null,
+    bans: ban?.bans ?? 0,
+    banSample: ban?.matches ?? 0,
+    swapInRate: swap && swap.matches > 0 ? swap.swapped_in / swap.matches : null,
+    swappedIn: swap?.swapped_in ?? 0,
+    swapInWinrate: swap && swap.swapped_in > 0 ? swap.swapped_in_wins / swap.swapped_in : null,
+    swapAwayRate: swap && swap.pregame_picks > 0 ? swap.swapped_away / swap.pregame_picks : null,
+    swappedAway: swap?.swapped_away ?? 0,
+    pregamePicks: swap?.pregame_picks ?? 0,
+    swapMatches: swap?.matches ?? 0,
+  };
+}
+
+export type HeroModeFilter = 'normal' | 'street_brawl';
+
+export const HERO_MODE_FILTERS: { id: HeroModeFilter; label: string }[] = [
+  { id: 'normal', label: 'Обычные матчи' },
+  { id: 'street_brawl', label: 'Street Brawl' },
+];
+
+export type HeroRankFilterId = 'all' | 'rank9' | 'rank10' | 'rank11';
+
+export const HERO_RANK_FILTERS: { id: HeroRankFilterId; label: string; minBadge?: number }[] = [
+  { id: 'all', label: 'Все звания' },
+  { id: 'rank9', label: 'Фантом+', minBadge: 91 },
+  { id: 'rank10', label: 'Владыка+', minBadge: 101 },
+  { id: 'rank11', label: 'Этернус+', minBadge: 111 },
+];
+
+export interface HeroDurationBucket {
+  id: string;
+  label: string;
+  minDurationS: number;
+  maxDurationS?: number;
+}
+
+export const HERO_DURATION_BUCKETS: HeroDurationBucket[] = [
+  { id: 'short', label: 'До 25 минут', minDurationS: 0, maxDurationS: 1500 },
+  { id: 'mid', label: '25–35 минут', minDurationS: 1500, maxDurationS: 2100 },
+  { id: 'long', label: 'От 35 минут', minDurationS: 2100 },
+];
+
+export interface HeroDurationWinrateRow {
+  id: string;
+  label: string;
+  matches: number;
+  winrate: number | null;
+}
+
+/** Винрейт героя в каждой корзине длительности (массивы идут в порядке HERO_DURATION_BUCKETS). */
+export function buildHeroDurationWinrate(
+  heroId: number,
+  buckets: AnalyticsHeroStats[][],
+): HeroDurationWinrateRow[] {
+  return HERO_DURATION_BUCKETS.map((bucket, index) => {
+    const row = buckets[index]?.find((item) => item.hero_id === heroId);
+    const decided = row ? row.wins + row.losses : 0;
+    return {
+      id: bucket.id,
+      label: bucket.label,
+      matches: row?.matches ?? 0,
+      winrate: row && decided > 0 ? row.wins / decided : null,
+    };
+  });
 }
 
 export interface HeroPatchNote {

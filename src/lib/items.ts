@@ -1,5 +1,5 @@
 import itemsJson from '../data/items.json';
-import type { ItemCatalog, ItemMeta, ItemStat } from '../types';
+import type { ItemCatalog, ItemMeta, ItemStat, ItemWpaStat, WpaGrade } from '../types';
 
 export const ITEM_CATALOG = itemsJson as ItemCatalog;
 export const ITEMS = ITEM_CATALOG;
@@ -69,7 +69,41 @@ export function summarizeItemStats(stats: ItemStat[]): Map<number, ItemStatSumma
   return map;
 }
 
-export type ItemSort = 'tier' | 'price' | 'name' | 'winrate' | 'popularity';
+export const WPA_GRADE_LABELS: Record<WpaGrade, string> = {
+  clearly_better: 'Заметно лучше',
+  better: 'Лучше',
+  unclear: 'Неясно',
+  worse: 'Хуже',
+  clearly_worse: 'Заметно хуже',
+};
+
+export interface ItemWpaSummary {
+  itemId: number;
+  wpa: number;
+  wpaLow: number;
+  wpaHigh: number;
+  grade: WpaGrade;
+  gradeLabel: string;
+  purchases: number;
+}
+
+export function summarizeItemWpa(rows: ItemWpaStat[]): Map<number, ItemWpaSummary> {
+  const map = new Map<number, ItemWpaSummary>();
+  for (const row of rows) {
+    map.set(row.item_id, {
+      itemId: row.item_id,
+      wpa: row.wpa,
+      wpaLow: row.wpa_low,
+      wpaHigh: row.wpa_high,
+      grade: row.grade,
+      gradeLabel: WPA_GRADE_LABELS[row.grade] ?? row.grade,
+      purchases: row.purchases,
+    });
+  }
+  return map;
+}
+
+export type ItemSort = 'tier' | 'price' | 'name' | 'winrate' | 'popularity' | 'wpa';
 
 export const ITEM_SORTS: { id: ItemSort; label: string }[] = [
   { id: 'tier', label: 'По тиру' },
@@ -77,17 +111,25 @@ export const ITEM_SORTS: { id: ItemSort; label: string }[] = [
   { id: 'name', label: 'По имени' },
   { id: 'winrate', label: 'По винрейту' },
   { id: 'popularity', label: 'По популярности' },
+  { id: 'wpa', label: 'По WPA (эксперимент)' },
 ];
 
 export function sortShopItems(
   items: ShopItem[],
   sort: ItemSort,
   stats: Map<number, ItemStatSummary> = new Map(),
+  wpa: Map<number, ItemWpaSummary> = new Map(),
 ): ShopItem[] {
   if (sort === 'tier') return [...items];
   return [...items].sort((a, b) => {
     if (sort === 'price') return a.meta.c - b.meta.c || a.meta.n.localeCompare(b.meta.n, 'ru');
     if (sort === 'name') return a.meta.n.localeCompare(b.meta.n, 'ru');
+    if (sort === 'wpa') {
+      const wpaA = wpa.get(a.id);
+      const wpaB = wpa.get(b.id);
+      if (!wpaA || !wpaB) return wpaA ? -1 : wpaB ? 1 : a.meta.n.localeCompare(b.meta.n, 'ru');
+      return wpaB.wpa - wpaA.wpa || a.meta.n.localeCompare(b.meta.n, 'ru');
+    }
     const statA = stats.get(a.id);
     const statB = stats.get(b.id);
     // Предметы без статистики всегда в конце списка.

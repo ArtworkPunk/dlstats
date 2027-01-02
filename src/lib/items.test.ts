@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ITEM_SORTS,
   buildHeroItemUsage,
   buildItemMeta,
   buildUpgradeTree,
@@ -8,6 +9,7 @@ import {
   shopItems,
   sortShopItems,
   summarizeItemStats,
+  summarizeItemWpa,
 } from './items';
 import { buildCategoryLabel, modsCost, rankHighTierBuilds } from './builds';
 import type { HeroBuildStat, ItemCatalog } from '../types';
@@ -86,6 +88,37 @@ describe('items catalog', () => {
     );
     expect(meta.map((row) => row.id)).toEqual([2, 1]);
     expect(meta[0].winrate).toBeCloseTo(0.7);
+  });
+
+  it('сводит WPA по предметам, сортирует по WPA и переводит оценки', () => {
+    const wpa = summarizeItemWpa([
+      {
+        item_id: 1,
+        bucket: 0,
+        wpa: 1.5,
+        wpa_low: 1,
+        wpa_high: 2,
+        standard_error: 0.2,
+        grade: 'better',
+        purchases: 100,
+        effective_purchases: 90,
+      },
+      {
+        item_id: 4,
+        bucket: 0,
+        wpa: 5.2,
+        wpa_low: 4.5,
+        wpa_high: 6,
+        standard_error: 0.3,
+        grade: 'clearly_better',
+        purchases: 500,
+        effective_purchases: 480,
+      },
+    ]);
+    expect(wpa.get(4)?.gradeLabel).toBe('Заметно лучше');
+    expect(wpa.get(1)?.gradeLabel).toBe('Лучше');
+    expect(ITEM_SORTS.some((option) => option.id === 'wpa')).toBe(true);
+    expect(sortShopItems(shopItems(catalog), 'wpa', new Map(), wpa).map((item) => item.id)).toEqual([4, 1, 2, 5]);
   });
 
   it('собирает топ предметов героя по числу матчей без не-магазинных', () => {

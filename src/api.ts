@@ -1,17 +1,24 @@
 import type {
+  AbilityMaxFirstStats,
   ActiveMatch,
+  AnalyticsGameStats,
   AnalyticsHeroStats,
+  BadgeDistributionEntry,
   BuildSearchResult,
   CrosshairSettings,
   EnemyStats,
   Hero,
   HeroAssetItem,
+  HeroBanStats,
   HeroBuildStat,
   HeroCounterStat,
   HeroLeaderboardEntry,
+  HeroScoreboardEntry,
   HeroStats,
+  HeroSwapStats,
   HeroSynergyStat,
   ItemStat,
+  ItemWpaStat,
   LiveUrl,
   MapMeta,
   PatchNote,
@@ -20,6 +27,7 @@ import type {
   MateStats,
   PlayerBundle,
   PlayerMatch,
+  PlayerMetricsBucket,
   PlayerRegion,
   Rank,
   RankDistributionEntry,
@@ -513,6 +521,146 @@ export function getHeroLeaderboard(heroId: number, region: string): Promise<Hero
       throw error;
     });
   leaderboardCache.set(key, promise);
+  return promise;
+}
+
+/* ---------- Расширенная аналитика: герои, мета, предметы, перцентили ---------- */
+
+const abilityMaxFirstCache = new Map<string, Promise<AbilityMaxFirstStats[]>>();
+
+export function getAbilityMaxFirstStats(
+  heroId: number,
+  gameMode: 'normal' | 'street_brawl' = 'normal',
+): Promise<AbilityMaxFirstStats[]> {
+  const key = `${heroId}:${gameMode}`;
+  const cached = abilityMaxFirstCache.get(key);
+  if (cached) return cached;
+  const params = new URLSearchParams({ hero_id: String(heroId), game_mode: gameMode });
+  const promise = request<AbilityMaxFirstStats[]>(`/v1/analytics/ability-max-first-stats?${params}`).catch(
+    (error) => {
+      abilityMaxFirstCache.delete(key);
+      throw error;
+    },
+  );
+  abilityMaxFirstCache.set(key, promise);
+  return promise;
+}
+
+let heroBanStatsPromise: Promise<HeroBanStats[]> | null = null;
+
+export function getHeroBanStats(): Promise<HeroBanStats[]> {
+  heroBanStatsPromise ??= request<HeroBanStats[]>('/v1/analytics/hero-ban-stats?bucket=no_bucket').catch(
+    (error) => {
+      heroBanStatsPromise = null;
+      throw error;
+    },
+  );
+  return heroBanStatsPromise;
+}
+
+let heroSwapStatsPromise: Promise<HeroSwapStats[]> | null = null;
+
+export function getHeroSwapStats(): Promise<HeroSwapStats[]> {
+  heroSwapStatsPromise ??= request<HeroSwapStats[]>('/v1/analytics/hero-swap-stats?bucket=no_bucket').catch(
+    (error) => {
+      heroSwapStatsPromise = null;
+      throw error;
+    },
+  );
+  return heroSwapStatsPromise;
+}
+
+const heroFilteredStatsCache = new Map<string, Promise<AnalyticsHeroStats[]>>();
+
+export interface HeroFilteredStatsQuery {
+  gameMode: 'normal' | 'street_brawl';
+  minBadge?: number;
+  minDurationS?: number;
+  maxDurationS?: number;
+}
+
+export function getHeroStatsFiltered(query: HeroFilteredStatsQuery): Promise<AnalyticsHeroStats[]> {
+  const params = new URLSearchParams({ game_mode: query.gameMode });
+  if (query.minBadge != null) params.set('min_average_badge', String(query.minBadge));
+  if (query.minDurationS != null) params.set('min_duration_s', String(query.minDurationS));
+  if (query.maxDurationS != null) params.set('max_duration_s', String(query.maxDurationS));
+  const key = params.toString();
+  const cached = heroFilteredStatsCache.get(key);
+  if (cached) return cached;
+  const promise = request<AnalyticsHeroStats[]>(`/v1/analytics/hero-stats?${key}`, 45000).catch((error) => {
+    heroFilteredStatsCache.delete(key);
+    throw error;
+  });
+  heroFilteredStatsCache.set(key, promise);
+  return promise;
+}
+
+let gameStatsPromise: Promise<AnalyticsGameStats[]> | null = null;
+
+export function getGameStats(): Promise<AnalyticsGameStats[]> {
+  gameStatsPromise ??= request<AnalyticsGameStats[]>('/v1/analytics/game-stats?bucket=no_bucket').catch((error) => {
+    gameStatsPromise = null;
+    throw error;
+  });
+  return gameStatsPromise;
+}
+
+const heroScoreboardCache = new Map<string, Promise<HeroScoreboardEntry[]>>();
+
+export function getHeroScoreboard(sortBy: string): Promise<HeroScoreboardEntry[]> {
+  const cached = heroScoreboardCache.get(sortBy);
+  if (cached) return cached;
+  const params = new URLSearchParams({ sort_by: sortBy, sort_direction: 'desc' });
+  const promise = request<HeroScoreboardEntry[]>(`/v1/analytics/scoreboards/heroes?${params}`).catch(
+    (error) => {
+      heroScoreboardCache.delete(sortBy);
+      throw error;
+    },
+  );
+  heroScoreboardCache.set(sortBy, promise);
+  return promise;
+}
+
+let badgeDistributionPromise: Promise<BadgeDistributionEntry[]> | null = null;
+
+export function getBadgeDistribution(): Promise<BadgeDistributionEntry[]> {
+  badgeDistributionPromise ??= request<BadgeDistributionEntry[]>('/v1/analytics/badge-distribution').catch(
+    (error) => {
+      badgeDistributionPromise = null;
+      throw error;
+    },
+  );
+  return badgeDistributionPromise;
+}
+
+let itemWpaPromise: Promise<ItemWpaStat[]> | null = null;
+
+/** Экспериментальный эндпоинт: ответ может меняться, запрос долгий — вызываем только по требованию. */
+export function getItemWpaStats(): Promise<ItemWpaStat[]> {
+  itemWpaPromise ??= request<ItemWpaStat[]>('/v1/analytics/item-wpa-stats', 45000).catch((error) => {
+    itemWpaPromise = null;
+    throw error;
+  });
+  return itemWpaPromise;
+}
+
+const heroMetricsCache = new Map<number, Promise<PlayerMetricsBucket | null>>();
+
+export function getHeroMetricDistribution(heroId: number): Promise<PlayerMetricsBucket | null> {
+  const cached = heroMetricsCache.get(heroId);
+  if (cached) return cached;
+  const params = new URLSearchParams({
+    bucket: 'hero',
+    hero_ids: String(heroId),
+    game_mode: 'normal,street_brawl',
+  });
+  const promise = request<PlayerMetricsBucket[]>(`/v1/analytics/player-stats/metrics?${params}`, 45000)
+    .then((list) => list.find((item) => item.bucket === heroId) ?? list[0] ?? null)
+    .catch((error) => {
+      heroMetricsCache.delete(heroId);
+      throw error;
+    });
+  heroMetricsCache.set(heroId, promise);
   return promise;
 }
 

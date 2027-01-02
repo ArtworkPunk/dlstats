@@ -597,3 +597,124 @@ export interface CrosshairSettings {
   outline_color_g: number;
   outline_color_b: number;
 }
+
+/* ---------- Аналитика: герои, мета, предметы, перцентили ---------- */
+
+export interface AbilityMaxFirstStats {
+  ability_id: number | null;
+  wins: number;
+  losses: number;
+  matches: number;
+  players: number;
+}
+
+export interface HeroBanStats {
+  hero_id: number;
+  bucket: number;
+  bans: number;
+  matches: number;
+}
+
+export interface HeroSwapStats {
+  hero_id: number;
+  bucket: number;
+  matches: number;
+  swapped_in: number;
+  swapped_in_wins: number;
+  pregame_picks: number;
+  swapped_away: number;
+}
+
+export interface AnalyticsGameStats {
+  bucket: number;
+  total_matches: number;
+  total_players: number;
+  avg_duration_s: number;
+  avg_kills: number;
+  avg_deaths: number;
+  avg_assists: number;
+  avg_kd_ratio: number;
+  avg_net_worth: number;
+  avg_last_hits: number;
+  avg_denies: number;
+  avg_player_damage: number;
+  avg_player_damage_taken: number;
+  avg_boss_damage: number;
+  avg_player_healing: number;
+  avg_accuracy: number;
+  avg_crit_rate: number;
+  avg_ending_level: number;
+  avg_creep_kills: number;
+  avg_neutral_kills: number;
+  avg_max_health: number;
+  avg_weapon_power: number;
+  avg_tech_power: number;
+  avg_first_mid_boss_time_s: number;
+  avg_first_objective_destroyed_time_s: number;
+  mid_boss_kill_rate: number;
+  abandon_rate: number;
+  team0_wins: number;
+  team1_wins: number;
+  avg_permanent_buffs: number;
+  avg_permanent_buffs_per_min: number;
+  avg_first_permanent_buff_time_s: number;
+}
+
+export interface HeroScoreboardEntry {
+  rank: number;
+  hero_id: number;
+  value: number;
+  matches: number;
+}
+
+export interface BadgeDistributionEntry {
+  badge_level: number;
+  total_matches: number;
+  unique_players: number;
+}
+
+export type WpaGrade = 'clearly_better' | 'better' | 'unclear' | 'worse' | 'clearly_worse';
+
+export interface ItemWpaStat {
+  item_id: number;
+  bucket: number;
+  wpa: number;
+  wpa_low: number;
+  wpa_high: number;
+  standard_error: number;
+  grade: WpaGrade;
+  purchases: number;
+  effective_purchases: number;
+  hero_wpa_raw?: number | null;
+  hero_weight?: number | null;
+}
+
+export interface MetricValues {
+  avg: number | null;
+  std: number | null;
+  percentile1: number | null;
+  percentile5: number | null;
+  percentile10: number | null;
+  percentile25: number | null;
+  percentile50: number | null;
+  percentile75: number | null;
+  percentile90: number | null;
+  percentile95: number | null;
+  percentile99: number | null;
+}
+
+export interface PlayerMetricsBucket {
+  bucket: number;
+  kills?: MetricValues;
+  deaths?: MetricValues;
+  assists?: MetricValues;
+  kda?: MetricValues;
+  player_damage?: MetricValues;
+  player_damage_per_min?: MetricValues;
+  net_worth_per_min?: MetricValues;
+  player_damage_taken_per_min?: MetricValues;
+  accuracy?: MetricValues;
+  crit_shot_rate?: MetricValues;
+  last_hits?: MetricValues;
+  denies?: MetricValues;
+}
